@@ -148,7 +148,6 @@ def gradient(profile):
 
     return g
 
-
 Vx = 24.0  # nm/min
 Vy = 30.0  # nm/min
 Vxy = 0.5  # nm/min
@@ -191,17 +190,18 @@ def alpha(gradient, etch_rate, i, j):
     alpha_array = [0, 0]
 
     normal = normal_phi(gradient, i, j)
+    grad = gradient[i][j]
 
     alpha_array[0] = norm(dV_dnx(normal[0], normal[1])
-                * ((gradient[i][j][1]) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR)
+                * ((grad[1]) ** 2) / (grad[0] ** 2 + grad[1] ** 2 + ERR)
                 - dV_dny(normal[0], normal[1])
-                * ((gradient[i][j][1] * gradient[i][j][0]) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
+                * ((grad[1] * grad[0]) / (grad[0] ** 2 + grad[1] ** 2 + ERR))
                 + etch_rate * normal[0])
 
     alpha_array[1] = norm(dV_dny(normal[0], normal[1])
-                * ((gradient[i][j][0]) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR)
+                * ((grad[0]) ** 2) / (grad[0] ** 2 + grad[1] ** 2 + ERR)
                 - dV_dnx(normal[0], normal[1])
-                * ((gradient[i][j][0] * gradient[i][j][1]) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
+                * ((grad[0] * grad[1]) / (grad[0] ** 2 + grad[1] ** 2 + ERR))
                 + etch_rate * normal[1])
 
     return alpha_array
@@ -309,7 +309,6 @@ def gyvsy(g, fname="phivsy.png", k0=50):
     ax.grid()
     plt.savefig(fname)
     plt.close(fig)
-
 
 #    plt.show()
 

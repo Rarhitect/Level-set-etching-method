@@ -22,6 +22,9 @@ def profile0func2(j):
     x = j / sizefact
     return -sizefact * (0.00794 * x ** 3 - 0.472 * x ** 2 + 9.464 * x - 64.512)
 
+c1 = 34.5
+c2 = 5.983393
+c3 = 0.175613
 
 def profile0func(j):
     x = j / sizefact
@@ -46,23 +49,22 @@ def print_profile(profile):  # , resistance):
         print("\n", end="")
 
 def distance(i, j, edge):
-    increment()
-    print("ENTER DISTANCE: %d times" % (COUNT))
+    #increment()
+    #print("ENTER DISTANCE: %d times" % (COUNT)) # 45000 раз
     array_of_distances = [0 for ii in range(len(edge))]
     for k in range(len(edge)):
         array_of_distances[k] = np.sqrt(
             (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
     return array_of_distances
 
-
 def minsmooth(i, j, edge):
     valij = min(distance(i, j, edge))
-    valu = min(distance(i - 1, j, edge))
-    vald = min(distance(i + 1, j, edge))
-    vall = min(distance(i, j - 1, edge))
-    valr = min(distance(i, j + 1, edge))
+    # valu = min(distance(i - 1, j, edge))
+    # vald = min(distance(i + 1, j, edge))
+    # vall = min(distance(i, j - 1, edge))
+    # valr = min(distance(i, j + 1, edge))
 
-    return (1.0 / 2.0) * valij + (1.0 / 8.0) * (valu + vald + vall + valr)
+    return valij # + (1.0 / 8.0) * (valu + vald + vall + valr)
 
 
 def initialize(profile):
@@ -185,21 +187,24 @@ def normal_phi(gradient, i, j):  # нормаль к поверхности в �
         return [gradient[i][j][0] / norm(gradient[i][j]), -gradient[i][j][1] / norm(gradient[i][j])]
 
 
-def alpha_x(gradient, etch_rate, i, j):
-    return norm(dV_dnx(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
+def alpha(gradient, etch_rate, i, j):
+    alpha_array = [0, 0]
+
+    normal = normal_phi(gradient, i, j)
+
+    alpha_array[0] = norm(dV_dnx(normal[0], normal[1])
                 * ((gradient[i][j][1]) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR)
-                - dV_dny(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
+                - dV_dny(normal[0], normal[1])
                 * ((gradient[i][j][1] * gradient[i][j][0]) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
-                + etch_rate * normal_phi(gradient, i, j)[0])
+                + etch_rate * normal[0])
 
-
-def alpha_y(gradient, etch_rate, i, j):
-    return norm(dV_dny(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
+    alpha_array[1] = norm(dV_dny(normal[0], normal[1])
                 * ((gradient[i][j][0]) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR)
-                - dV_dnx(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
+                - dV_dnx(normal[0], normal[1])
                 * ((gradient[i][j][0] * gradient[i][j][1]) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
-                + etch_rate * normal_phi(gradient, i, j)[1])
+                + etch_rate * normal[1])
 
+    return alpha_array
 
 def etch(profile):
     initialize(profile)
@@ -223,8 +228,8 @@ def etch(profile):
             for j in range(0, size):
                 V = np.array(etch_rate(g[i][j][0], g[i][j][1])) * sizefact / 60.0
                 H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
-                visc = - Gamma * (alpha_x(g, V, i, j) * (dright(profile,i,j,1)-dleft(profile,i,j,1))
-                                + alpha_y(g, V, i, j) * (dbottom(profile,i,j,1)-dtop(profile,i,j,1)))
+                visc = - Gamma * (alpha(g, V, i, j)[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))
+                                + alpha(g, V, i, j)[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1)))
                 H = H0 + visc
                 profiletmp[i][j] = profile[i][j] + (-1) * dt * H
 
@@ -237,8 +242,8 @@ def etch(profile):
             for j in range(0, size):
                 V = np.array(etch_rate(gcorr[i][j][0], gcorr[i][j][1])) * sizefact / 60.0
                 Hcorr = ((V[0] * gcorr[i][j][0] + V[1] * gcorr[i][j][1]))
-                visc = - Gamma * (alpha_x(g, V, i, j) * (dright(profile,i,j,1)-dleft(profile,i,j,1))
-                                + alpha_y(g, V, i, j) * (dbottom(profile,i,j,1)-dtop(profile,i,j,1)))
+                visc = - Gamma * (alpha(g, V, i, j)[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))
+                                + alpha(g, V, i, j)[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1)))
                 H = Hcorr + visc
                 profile[i][j] = profile[i][j] + (-1) * dt * H
 

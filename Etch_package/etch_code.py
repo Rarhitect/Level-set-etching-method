@@ -12,7 +12,11 @@ delta_N = 0.01
 sizefact = 3
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
+COUNT = 0
 
+def increment():
+    global COUNT
+    COUNT = COUNT+1
 
 def profile0func2(j):
     x = j / sizefact
@@ -42,6 +46,8 @@ def print_profile(profile):  # , resistance):
         print("\n", end="")
 
 def distance(i, j, edge):
+    increment()
+    print("ENTER DISTANCE: %d times" % (COUNT))
     array_of_distances = [0 for ii in range(len(edge))]
     for k in range(len(edge)):
         array_of_distances[k] = np.sqrt(
@@ -180,19 +186,18 @@ def normal_phi(gradient, i, j):  # нормаль к поверхности в �
 
 
 def alpha_x(gradient, etch_rate, i, j):
-    # idx = np.argmin(distance(i, j, edge))
     return norm(dV_dnx(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
-                * ((min((distance(i, j, edge)/np.sqrt(2))/sizefact) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
+                * ((gradient[i][j][1]) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR)
                 - dV_dny(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
-                * ((min((distance(i, j, edge)/np.sqrt(2))/sizefact) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
+                * ((gradient[i][j][1] * gradient[i][j][0]) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
                 + etch_rate * normal_phi(gradient, i, j)[0])
 
 
 def alpha_y(gradient, etch_rate, i, j):
     return norm(dV_dny(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
-                * ((min((distance(i, j, edge)/np.sqrt(2))/sizefact) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
+                * ((gradient[i][j][0]) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR)
                 - dV_dnx(normal_phi(gradient, i, j)[0], normal_phi(gradient, i, j)[1])
-                * ((min((distance(i, j, edge)/np.sqrt(2))/sizefact) ** 2) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
+                * ((gradient[i][j][0] * gradient[i][j][1]) / (gradient[i][j][0] ** 2 + gradient[i][j][1] ** 2 + ERR))
                 + etch_rate * normal_phi(gradient, i, j)[1])
 
 

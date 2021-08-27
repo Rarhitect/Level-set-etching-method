@@ -20,7 +20,7 @@ def increment():
 
 def profile0func2(j):
     x = j / sizefact
-    return -sizefact * (0.00794 * x ** 3 - 0.472 * x ** 2 + 9.464 * x - 64.512)
+    return -sizefact * (-59.417 * math.exp(-0.228 * x))
 
 c1 = 34.5
 c2 = 5.983393

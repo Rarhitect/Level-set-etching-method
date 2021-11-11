@@ -9,7 +9,7 @@ from matplotlib import cm  # This allows different color schemes
 ERR = 1e-15
 Gamma = 1e-7
 delta_N = 0.01
-sizefact = 3
+sizefact = 2
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
 COUNT = 0
@@ -31,8 +31,8 @@ def profile0func(j):
     return sizefact * (34.5 - math.exp(5.983393 - 0.175613 * x))
 
 
-edge1 = [[profile0func(j), j] for j in range(int(14.4 * sizefact), size)]
-edge2 = [[profile0func2(j), j] for j in range(int(14.3 * sizefact), 23 * sizefact)]
+edge1 = [[profile0func(j), j] for j in range(int(14.298 * sizefact), size)]
+edge2 = [[profile0func2(j), j] for j in range(int(14.298 * sizefact), 23 * sizefact)]
 edge = edge1 + edge2
 
 
@@ -68,14 +68,14 @@ def minsmooth(i, j, edge):
 
 
 def initialize(profile):
-    for i in range(0, 2 * sizefact):
+    for i in range(0, int(2.3 * sizefact)):
         for j in range(0, size):
             if (i > profile0func2(j)):
                 profile[i][j] = - minsmooth(i, j, edge)
             else:
                 profile[i][j] = + minsmooth(i, j, edge)
 
-    for i in range(2 * sizefact, size):
+    for i in range(int(2.3 * sizefact), size):
         for j in range(0, size):
             if (i < profile0func(j)):
                 profile[i][j] = - minsmooth(i, j, edge)
@@ -150,7 +150,7 @@ def gradient(profile):
 
 Vx = 24.0  # nm/min
 Vy = 30.0  # nm/min
-Vxy = 0.5  # nm/min
+Vxy = 20  # nm/min
 
 
 def etch_rate(x, y):
@@ -206,9 +206,76 @@ def alpha(gradient, etch_rate, i, j):
 
     return alpha_array
 
+def local_alpha(gradient, i, j):
+    local_alpha_array = [0, 0]
+    H1 = []
+    H2 = []
+
+    k = 0
+
+    def V_ik(k):
+        return np.array(etch_rate(gradient[i-k][j][0], gradient[i-k][j][1])) * sizefact / 60.0
+    def Vik(k):
+        return np.array(etch_rate(gradient[i+k][j][0], gradient[i+k][j][1])) * sizefact / 60.0
+    def V_jk(k):
+        return np.array(etch_rate(gradient[i][j-k][0], gradient[i][j-k][1])) * sizefact / 60.0
+    def Vjk(k):
+        return np.array(etch_rate(gradient[i][j+k][0], gradient[i][j+k][1])) * sizefact / 60.0
+
+    while(i-k != 0):
+        H1.append(abs(H_1(V_ik(k), normal_phi(gradient, i-k, j), gradient[i-k][j])))
+        H2.append(abs(H_2(V_ik(k), normal_phi(gradient, i-k, j), gradient[i-k][j])))
+        k+=1
+        if (k == 3):
+            break
+    k = 0
+    while(i+k != size):
+        H1.append(abs(H_1(Vik(k), normal_phi(gradient, i + k, j),
+                          gradient[i + k][j])))
+        H2.append(abs(H_2(Vik(k), normal_phi(gradient, i + k, j),
+                          gradient[i + k][j])))
+        k+=1
+        if (k == 3):
+            break
+    k = 0
+    while(j-k != 0):
+        H1.append(abs(H_1(V_jk(k), normal_phi(gradient, i, j-k),
+                          gradient[i][j-k])))
+        H2.append(abs(H_2(V_jk(k), normal_phi(gradient, i, j-k),
+                          gradient[i][j-k])))
+        k+=1
+        if (k == 3):
+            break
+    k = 0
+    while(j+k != size):
+        H1.append(abs(H_1(Vjk(k), normal_phi(gradient, i, j + k),
+                          gradient[i][j + k])))
+        H2.append(abs(H_2(Vjk(k), normal_phi(gradient, i, j + k),
+                          gradient[i][j + k])))
+        k+=1
+        if (k == 3):
+            break
+
+    local_alpha_array[0] = max(H1)
+    local_alpha_array[1] = max(H2)
+
+    return local_alpha_array
+
+def alpha_with_H(gradient, etch_rate, i, j):
+    alpha_array = [0, 0]
+
+    normal = normal_phi(gradient, i, j)
+    grad = gradient[i][j]
+
+    alpha_array[0] = H_1(etch_rate, normal, grad)
+
+    alpha_array[1] = H_2(etch_rate, normal, grad)
+
+    return alpha_array
+
 def etch(profile):
     initialize(profile)
-    dt = 0.25  # in sec
+    dt = 0.09  # in sec
     fulltime = 30  # sec
     for t in range(0, int(fulltime / dt)):  # функция etch это цикл по времени, а не одна итерация травления!
 
@@ -231,6 +298,10 @@ def etch(profile):
                 visc = - Gamma * (alpha(g, V, i, j)[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))
                                 + alpha(g, V, i, j)[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1)))
                 H = H0 + visc
+                # H1 = []
+                # H1.append(abs(H_1(etch_rate(g[i][j][0], g[i][j][1]), normal_phi(g, i, j), g[i][j])))
+                # H2 = []
+                # H2.append(abs(H_2(etch_rate(g[i][j][0], g[i][j][1]), normal_phi(g, i, j), g[i][j])))
                 profiletmp[i][j] = profile[i][j] + (-1) * dt * H
 
                 if (H < 0):
@@ -249,8 +320,111 @@ def etch(profile):
 
                 if (H < 0):
                     print("Negative Hamiltonian")
+    # print("MAX |H1| = ", max(H1))
+    # print("MAX |H2| = ", max(H2))
     return profile
 
+def etch_with_H(profile):
+    initialize(profile)
+    dt = 0.01  # in sec
+    fulltime = 30  # sec
+    for t in range(0, int(fulltime / dt)):  # функция etch это цикл по времени, а не одна итерация травления!
+
+        g = gradient(profile)
+
+        profiletmp = [[1] * size for i in range(size)]
+
+        # if (t % 30 == 0):
+        #     phivsy(profile, "phivsy%04d.png" % (t))
+        #     gyvsy(g, "gvsy%04d.png" % (t))
+        #     heatmap(profile, "silicon%04d.png" % (t))
+
+        # predictor-corrector time stepping
+
+        # predictor step
+        for i in range(0, size):
+            for j in range(0, size):
+                V = np.array(etch_rate(g[i][j][0], g[i][j][1])) * sizefact / 60.0
+                H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
+                visc = - Gamma * (alpha_with_H(g, V, i, j)[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1))
+                                  + alpha_with_H(g, V, i, j)[1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)))
+                H = H0 + visc
+                # H1 = []
+                # H1.append(abs(H_1(etch_rate(g[i][j][0], g[i][j][1]), normal_phi(g, i, j), g[i][j])))
+                # H2 = []
+                # H2.append(abs(H_2(etch_rate(g[i][j][0], g[i][j][1]), normal_phi(g, i, j), g[i][j])))
+                profiletmp[i][j] = profile[i][j] + (-1) * dt * H
+
+                if (H < 0):
+                    print("Negative Hamiltonian")
+
+        # corrector step
+        gcorr = gradient(profiletmp)
+        for i in range(0, size):
+            for j in range(0, size):
+                V = np.array(etch_rate(gcorr[i][j][0], gcorr[i][j][1])) * sizefact / 60.0
+                Hcorr = ((V[0] * gcorr[i][j][0] + V[1] * gcorr[i][j][1]))
+                visc = - Gamma * (alpha_with_H(g, V, i, j)[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1))
+                                  + alpha_with_H(g, V, i, j)[1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)))
+                H = Hcorr + visc
+                profile[i][j] = profile[i][j] + (-1) * dt * H
+
+                if (H < 0):
+                    print("Negative Hamiltonian")
+    # print("MAX |H1| = ", max(H1))
+    # print("MAX |H2| = ", max(H2))
+    return profile
+
+def local_etch(profile):
+    initialize(profile)
+    dt = 0.01  # in sec
+    fulltime = 30  # sec
+    for t in range(0, int(fulltime / dt)):  # функция etch это цикл по времени, а не одна итерация травления!
+
+        g = gradient(profile)
+
+        profiletmp = [[1] * size for i in range(size)]
+
+        # if (t % 30 == 0):
+        #     phivsy(profile, "phivsy%04d.png" % (t))
+        #     gyvsy(g, "gvsy%04d.png" % (t))
+        #     heatmap(profile, "silicon%04d.png" % (t))
+
+        # predictor-corrector time stepping
+
+        # predictor step
+        for i in range(0, size):
+            for j in range(0, size):
+                V = np.array(etch_rate(g[i][j][0], g[i][j][1])) * sizefact / 60.0
+                H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
+                visc = - Gamma * (local_alpha(g, i, j)[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))
+                                + local_alpha(g, i, j)[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1)))
+                H = H0 + visc
+                # H1 = []
+                # H1.append(abs(H_1(etch_rate(g[i][j][0], g[i][j][1]), normal_phi(g, i, j), g[i][j])))
+                # H2 = []
+                # H2.append(abs(H_2(etch_rate(g[i][j][0], g[i][j][1]), normal_phi(g, i, j), g[i][j])))
+                profiletmp[i][j] = profile[i][j] + (-1) * dt * H
+
+                if (H < 0):
+                    print("Negative Hamiltonian")
+
+        # corrector step
+        gcorr = gradient(profiletmp)
+        for i in range(0, size):
+            for j in range(0, size):
+                V = np.array(etch_rate(gcorr[i][j][0], gcorr[i][j][1])) * sizefact / 60.0
+                Hcorr = ((V[0] * gcorr[i][j][0] + V[1] * gcorr[i][j][1]))
+                visc = - Gamma * (local_alpha(g, i, j)[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))
+                                + local_alpha(g, i, j)[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1)))
+                H = Hcorr + visc
+                profile[i][j] = profile[i][j] + (-1) * dt * H
+
+                if (H < 0):
+                    print("Negative Hamiltonian")
+    # print("MAX |H1| = ", max(H1))
+    # print("MAX |H2| = ", max(H2))
+    return profile
 
 def fault(profile):
     fault_list = []  # список из ошибок в цикле
@@ -296,7 +470,6 @@ def phivsy(profile, fname="phivsy.png", k0=50):
     plt.savefig(fname)
     plt.close(fig)
 
-
 #    plt.show()
 
 def gyvsy(g, fname="phivsy.png", k0=50):
@@ -312,7 +485,6 @@ def gyvsy(g, fname="phivsy.png", k0=50):
 
 #    plt.show()
 
-
 def heatmap(profile, fname="plot.png"):
     fig, ax = plt.subplots()
 
@@ -326,7 +498,6 @@ def heatmap(profile, fname="plot.png"):
 
     plt.savefig(fname)
     plt.close(fig)
-
 
 #    plt.show()
 
@@ -357,6 +528,12 @@ def heatmap_grad(vec, fname="plotxy.png"):
     plt.savefig(fname)
     plt.close(fig)
 
+def V_N(etch_rate, normal): # Возвращает проекцию веткора скорости на номральное направление
+    return np.dot(etch_rate, normal) / np.linalg.norm(normal)
+def H_1(etch_rate, normal, gradient): # Считает частную рпоизводную Н по phi_x в точке
+    return V_N(etch_rate, normal) * gradient[0] / norm(gradient)
+def H_2(etch_rate, normal, gradient): # Считает частную рпоизводную Н по phi_y в точке
+    return V_N(etch_rate, normal) * gradient[1] / norm(gradient)
 
 # ==========================================================================================
 
@@ -368,7 +545,7 @@ initialize(material)
 # phivsy(material,"phivsy0.png")
 heatmap(material, "material.png")
 
-final_silicon = etch(material)
+final_silicon = etch_with_H(material)
 
 print("\n", '================= FINAL PROFILE =================', "\n")
 # print_profile(final_silicon)

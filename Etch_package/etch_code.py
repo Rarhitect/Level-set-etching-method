@@ -168,8 +168,8 @@ def etch(profile):
 
 
 def fault(profile):
-    fault_list = []
-    best_fault = 0
+    # fault_list = []
+    # best_fault = 0
     list_of_points = []
     y = []
     for i in range(0, size):
@@ -177,7 +177,7 @@ def fault(profile):
             if (material[i][j] <= 0):
                 list_of_points.append(
                     [float(j / sizefact), -float(i / sizefact)]) 
-                y.append(float(i / sizefact))
+                y.append(float(i / sizefact))  # конвертация номеров ячеек в координаты
                 break
     xp = []
     yp = []
@@ -190,14 +190,14 @@ def fault(profile):
     fault = 0
     for i in range(0, len(list_of_points)):
         fault += abs((list_of_points[i][0] - x[i]))
-    fault_list.append(fault)
-    if (len(fault_list) > 1):
-        if (fault_list[-1] < best_fault):
-            best_fault = fault_list[-1]
-    else:
-        best_fault = fault_list[0]
+    # fault_list.append(fault)
+    # if (len(fault_list) > 1):
+    #     if (fault_list[-1] < best_fault):
+    #         best_fault = fault_list[-1]
+    # else:
+    #     best_fault = fault_list[0]
 
-    print("\n", 'Result fault from expected profile:', best_fault)
+    print("\n", 'Result fault from expected profile:', fault/len(list_of_points))
 
 #======================================================================#
 
@@ -214,7 +214,7 @@ final_silicon = etch(material)
 
 print("\n", '================= FINAL PROFILE =================', "\n")
 # print_profile(final_silicon)
-# fault(final_silicon)
 heatmap(final_silicon, "final_silicon.png")
+fault(final_silicon)
 # heatmap_grad(gradient(final_silicon))
 # phivsy(final_silicon,"phivsyfin.png")

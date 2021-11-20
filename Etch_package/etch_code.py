@@ -6,10 +6,9 @@ from numerics import *
 
 # global parameters
 Gamma = 3
-sizefact = 3
+sizefact = 5
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
-#COUNT = 0
 
 numerics_set_sizefact(sizefact,size)
 plotting_set_sizefact(sizefact,size)
@@ -73,39 +72,8 @@ def gen_edges():
        for i in range(etap,eta+1):
            ret.append([i,xi])
        xi = xi + int(np.sign(prfl[nnext][0]-prfl[n][0]))
-#       if(n==10):
-#           break
-
-
-
 
     return ret
-
-#def increment():
-#    global COUNT
-#    COUNT = COUNT+1
-
-#def profile0func2(j):
-#    x = j / sizefact
-#    return -sizefact * (-59.417 * math.exp(-0.228 * x))
-#
-#c1 = 34.5
-#c2 = 5.983393
-#c3 = 0.175613
-#
-#def profile0func(j):
-#    x = j / sizefact
-#    return sizefact * (34.5 - math.exp(5.983393 - 0.175613 * x))
-#
-#def max1(a,b):
-#    return ( (a+b) - abs(a-b) ) /2;
-#def max2(a,b):
-#    return a - ((a-b)&((a-b)>>31)) # or>>63
-#
-#
-#edge1 = [[profile0func(j), j] for j in range(int(14.4706* sizefact), size)]
-#edge2 = [[profile0func2(j), j] for j in range(int(14.4706 * sizefact), int(25 * sizefact))]
-#edge = edge1 + edge2
 
 def gen_edges_circle(rad=10.0):
     ret = []
@@ -135,7 +103,6 @@ def initialize(profile):
 Vx = 24.0  # nm/min
 Vy = 30.0  # nm/min
 Vxy = 0.5  # nm/min
-#Vxy = 12.0  # nm/min
 
 
 def etch_rate(x, y):
@@ -165,59 +132,38 @@ def etch(profile):
 
         g = gradient(profile)
 
-#        profiletmp = [[1] * size for i in range(size)]
-
         print("iteration number %d"%(t))
         if (t % 50 == 0):
             phivsx(profile, "phivsx%04d.png" % (t))
             gxvsx(g, "gvsx%04d.png" % (t))
             heatmap(profile, "silicon%04d.png" % (t))
 
-        # predictor-corrector time stepping
-
-        # predictor step
         for i in range(0, size):
             for j in range(0, size):
                 V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
-                #V = [-24*3/60,0]
                 H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
-                alphavec = alpha_local(profile, g, V, i, j, etch_rate)
+                alphavec = alpha_with_H(g, V, i, j)
                 visc = - Gamma * (alphavec[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))/2.0
                                 + alphavec[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1))/2.0)
                 H = max(0, H0  + visc)
-                #profiletmp[i][j] = profile[i][j] + (-1) * dt * H
                 profile[i][j] = profile[i][j] + (-1) * dt * H
 
-                if (H <= 0):
-                    print("H0: %g\n"%(H0))
-                    print("Visc: %g\n"%(visc))
-                    print("Vel: [%g, %g], abs(Vel) = %g\n"%(V[0],V[1],np.sqrt(V[0]*V[0] + V[1]*V[1])))
-                    print("alpha: [%g, %g]\n"%(alphavec[0],alphavec[1]))
-                    print("grad: [%g, %g]\n"%(g[i][j][0],g[i][j][1]))
-                    print("[i, j]: [%d, %d]; phi: %g\n"%(i,j,profile[i][j]))
-                    print("dright: %g; dleft: %g; (dr+dl)/2: %g; (dr-dl)/2: %g\n"%( dright(profile,i,j,1) , dleft(profile,i,j,1),(dright(profile,i,j,1) +
-                        dleft(profile,i,j,1))/2.0,(dright(profile,i,j,1) - dleft(profile,i,j,1))/2.0))
-                    print("dbottom: %g; dtop: %g; (dr+dl)/2: %g; (dr-dl)/2: %g\n"%( dbottom(profile,i,j,1) , dtop(profile,i,j,1),(dbottom(profile,i,j,1) +
-                        dtop(profile,i,j,1))/2.0,(dbottom(profile,i,j,1) - dtop(profile,i,j,1))/2.0))
+                # if (H <= 0):
+                #     print("H0: %g\n"%(H0))
+                #     print("Visc: %g\n"%(visc))
+                #     print("Vel: [%g, %g], abs(Vel) = %g\n"%(V[0],V[1],np.sqrt(V[0]*V[0] + V[1]*V[1])))
+                #     print("alpha: [%g, %g]\n"%(alphavec[0],alphavec[1]))
+                #     print("grad: [%g, %g]\n"%(g[i][j][0],g[i][j][1]))
+                #     print("[i, j]: [%d, %d]; phi: %g\n"%(i,j,profile[i][j]))
+                #     print("dright: %g; dleft: %g; (dr+dl)/2: %g; (dr-dl)/2: %g\n"%( dright(profile,i,j,1) , dleft(profile,i,j,1),(dright(profile,i,j,1) +
+                #         dleft(profile,i,j,1))/2.0,(dright(profile,i,j,1) - dleft(profile,i,j,1))/2.0))
+                #     print("dbottom: %g; dtop: %g; (dr+dl)/2: %g; (dr-dl)/2: %g\n"%( dbottom(profile,i,j,1) , dtop(profile,i,j,1),(dbottom(profile,i,j,1) +
+                #         dtop(profile,i,j,1))/2.0,(dbottom(profile,i,j,1) - dtop(profile,i,j,1))/2.0))
 
 
                 if( H < 0 ):
                     raise Exception("Negative Hamiltonian")
 
-        # corrector step
-    #    gcorr = gradient(profiletmp)
-    #    for i in range(0, size):
-    #        for j in range(0, size):
-    #            V = np.array(etch_rate(gcorr[i][j][0], gcorr[i][j][1])) * sizefact / 60.0
-    #            #V = [-24*3/60,0]
-    #            Hcorr = ((V[0] * gcorr[i][j][0] + V[1] * gcorr[i][j][1]))
-    #            visc = - Gamma * (alpha(g, V, i, j, etch_rate)[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))
-    #                            + alpha(g, V, i, j, etch_rate)[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1)))
-    #            H = Hcorr  + visc
-    #            profile[i][j] = profile[i][j] + (-1) * dt * H
-    #
-    #            if (H < 0):
-    #                print("Negative Hamiltonian")
     return profile
 
 

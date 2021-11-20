@@ -1,7 +1,7 @@
 import numpy as np
 
 ERR = 1e-15
-delta_N = 1e-7 #0.01
+delta_N = 1e-6
 
 sizefact=0
 size=0
@@ -201,5 +201,22 @@ def distance(i, j, edge):
             (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
     return array_of_distances
 
+def V_N(etch_rate, normal): # Возвращает проекцию веткора скорости на номральное направление
+    return np.dot(etch_rate, normal) / np.linalg.norm(normal)
+def H_1(etch_rate, normal, gradient): # Считает частную рпоизводную Н по phi_x в точке
+    return V_N(etch_rate, normal) * gradient[0] / norm(gradient)
+def H_2(etch_rate, normal, gradient): # Считает частную рпоизводную Н по phi_y в точке
+    return V_N(etch_rate, normal) * gradient[1] / norm(gradient)
 
+def alpha_with_H(gradient, etch_rate, i, j):
+    alpha_array = [0, 0]
+
+    normal = normal_phi(gradient, i, j)
+    grad = gradient[i][j]
+
+    alpha_array[0] = abs(H_1(etch_rate, normal, grad))
+
+    alpha_array[1] = abs(H_2(etch_rate, normal, grad))
+
+    return alpha_array
 

@@ -189,7 +189,7 @@ def fault(profile):
     x = np.interp(y, yp, xp)
     fault = 0
     for i in range(0, len(list_of_points)):
-        fault += abs((list_of_points[i][0] - x[i]))
+        fault += abs((list_of_points[i][0] - x[i])/list_of_points[i][0])
     # fault_list.append(fault)
     # if (len(fault_list) > 1):
     #     if (fault_list[-1] < best_fault):
@@ -197,7 +197,7 @@ def fault(profile):
     # else:
     #     best_fault = fault_list[0]
 
-    print("\n", 'Result fault from expected profile:', fault/len(list_of_points))
+    print("\n", 'Result fault from expected profile:', fault/len(list_of_points)) # вернется среднее относительное отклонение
 
 #======================================================================#
 

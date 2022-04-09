@@ -110,7 +110,7 @@ def etch_rate(x, y):
 #    return rate_vector
     if (x == 0 and y == 0):
         return [0, 0]
-    rate_vector = [x, y] / np.sqrt(x * x + y * y)  * sizefact / 60.0
+    rate_vector = [x, y] / np.sqrt(x * x + y * y) * sizefact / 60.0
     if (x == 0):
         return rate_vector * Vy  # nm/min
     elif (y == 0):
@@ -121,11 +121,41 @@ def etch_rate(x, y):
         return rate_vector * ((abs(y) - abs(x)) / abs(y) * Vx + abs(x) / abs(y) * Vxy)
 
 
-
-
+def putting_layers(profile):
+    Layers = dict()
+    initialize(profile)
+    # filling in the layers:
+    for i in range(-size, size + 1):
+        Layers[i] = []
+        for j in range(0, size):
+            for k in range(0, size):
+                if (profile[j][k] >= (-0.5 + i) / sizefact and profile[j][k] <= (0.5 + i) / sizefact):
+                    Layers[i].append([j, k])
+        if (np.size(Layers[i]) == 0):
+            del Layers[i]
+        print(Layers)
+    return Layers
 
 def etch(profile):
+
+    Layers = dict()
+    Status = dict()
+
     initialize(profile)
+
+    # filling in the layers:
+    for i in range (-size, size+1):
+        for j in range(0, size):
+            for k in range(0, size):
+                if (profile[j][k] >= (-0.5 + i)/sizefact and profile[j][k] <= (0.5 + i)/sizefact):
+                    Layers[i] = []
+                    Layers[i].append([j, k])
+        if (np.size(Layers[i]) == 0):
+            del Layers[i]
+        print(Layers)
+
+
+
     dt = 0.05  # in sec
     fulltime = 30.0 #30  # sec
     for t in range(0, int(fulltime / dt)):
@@ -147,19 +177,6 @@ def etch(profile):
                                 + alphavec[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1))/2.0)
                 H = max(0, H0  + visc)
                 profile[i][j] = profile[i][j] + (-1) * dt * H
-
-                # if (H <= 0):
-                #     print("H0: %g\n"%(H0))
-                #     print("Visc: %g\n"%(visc))
-                #     print("Vel: [%g, %g], abs(Vel) = %g\n"%(V[0],V[1],np.sqrt(V[0]*V[0] + V[1]*V[1])))
-                #     print("alpha: [%g, %g]\n"%(alphavec[0],alphavec[1]))
-                #     print("grad: [%g, %g]\n"%(g[i][j][0],g[i][j][1]))
-                #     print("[i, j]: [%d, %d]; phi: %g\n"%(i,j,profile[i][j]))
-                #     print("dright: %g; dleft: %g; (dr+dl)/2: %g; (dr-dl)/2: %g\n"%( dright(profile,i,j,1) , dleft(profile,i,j,1),(dright(profile,i,j,1) +
-                #         dleft(profile,i,j,1))/2.0,(dright(profile,i,j,1) - dleft(profile,i,j,1))/2.0))
-                #     print("dbottom: %g; dtop: %g; (dr+dl)/2: %g; (dr-dl)/2: %g\n"%( dbottom(profile,i,j,1) , dtop(profile,i,j,1),(dbottom(profile,i,j,1) +
-                #         dtop(profile,i,j,1))/2.0,(dbottom(profile,i,j,1) - dtop(profile,i,j,1))/2.0))
-
 
                 if( H < 0 ):
                     raise Exception("Negative Hamiltonian")
@@ -202,19 +219,11 @@ def fault(profile):
 #======================================================================#
 
 print("\n", '================ INITIAL PROFILE ===============', "\n")
-initialize(material)
-#phivsx(material,"phivsx0.png")
-# make_mask(1)
-# print_profile(material)
-# heatmap_grad(gradient(material))
-# phivsy(material,"phivsy0.png")
-#heatmap(material, "material.png")
+# initialize(material)
+# final_silicon = etch(material)
+putting_layers(material)
 
-final_silicon = etch(material)
+# print("\n", '================= FINAL PROFILE =================', "\n")
+# heatmap(final_silicon, "final_silicon.png")
+# fault(final_silicon)
 
-print("\n", '================= FINAL PROFILE =================', "\n")
-# print_profile(final_silicon)
-heatmap(final_silicon, "final_silicon.png")
-fault(final_silicon)
-# heatmap_grad(gradient(final_silicon))
-# phivsy(final_silicon,"phivsyfin.png")

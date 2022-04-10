@@ -57,18 +57,18 @@ def gen_edges():
        n = n + max( 0, int(np.sign( abs(xi/sizefact-prfl[n][0]) - abs(prfl[nnext][0]-prfl[n][0]) + 1e-15)) )
        nnext = min(n+1,len(prfl)-1)
        etap=eta
-       print("y(n), y(k), slope(xn,xi,xn+1), y(n+1): %g, %g, %g(%g,%g,%g), %g "%(
-           prfl[n][1],
-           ( prfl[n][1] + ( prfl[nnext][1]-prfl[n][1])*abs(xi/sizefact-prfl[n][0])*
-                             max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
-           ( abs(xi/sizefact-prfl[n][0])*
-                             max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
-           prfl[n][0], xi/sizefact, prfl[nnext][0],
-
-           prfl[nnext][1]))
+       # print("y(n), y(k), slope(xn,xi,xn+1), y(n+1): %g, %g, %g(%g,%g,%g), %g "%(
+       #     prfl[n][1],
+       #     ( prfl[n][1] + ( prfl[nnext][1]-prfl[n][1])*abs(xi/sizefact-prfl[n][0])*
+       #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
+       #     ( abs(xi/sizefact-prfl[n][0])*
+       #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
+       #     prfl[n][0], xi/sizefact, prfl[nnext][0],
+       #
+       #     prfl[nnext][1]))
 
        eta = math.floor(sizefact * abs(prfl[n][1] + (prfl[nnext][1]-prfl[n][1])*(xi/sizefact-prfl[n][0])*max(0,1.0/(prfl[nnext][0]-prfl[n][0]-1e-15))) )
-       print("etap --- eta = %d --- %d"%(etap,eta))
+       # print("etap --- eta = %d --- %d"%(etap,eta))
        for i in range(etap,eta+1):
            ret.append([i,xi])
        xi = xi + int(np.sign(prfl[nnext][0]-prfl[n][0]))
@@ -93,7 +93,7 @@ def gen_edges_circle(rad=10.0):
 
 #edge=gen_edges_circle(30.0)
 edge=gen_edges()
-print(edge)
+# print(edge)
 
 def initialize(profile):
     for i in range(0, size):
@@ -123,7 +123,6 @@ def etch_rate(x, y):
 
 def putting_layers(profile):
     Layers = dict()
-    initialize(profile)
     # filling in the layers:
     for i in range(-size, size + 1):
         Layers[i] = []
@@ -133,33 +132,21 @@ def putting_layers(profile):
                     Layers[i].append([j, k])
         if (np.size(Layers[i]) == 0):
             del Layers[i]
-        print(Layers)
+        # print(Layers)
     return Layers
 
 def etch(profile):
-
-    Layers = dict()
-    Status = dict()
-
     initialize(profile)
 
-    # filling in the layers:
-    for i in range (-size, size+1):
-        for j in range(0, size):
-            for k in range(0, size):
-                if (profile[j][k] >= (-0.5 + i)/sizefact and profile[j][k] <= (0.5 + i)/sizefact):
-                    Layers[i] = []
-                    Layers[i].append([j, k])
-        if (np.size(Layers[i]) == 0):
-            del Layers[i]
-        print(Layers)
+    Layers = putting_layers(profile)
 
-
+    # Status_list_plus = []
+    # Status_list_minus = []
 
     dt = 0.05  # in sec
-    fulltime = 30.0 #30  # sec
-    for t in range(0, int(fulltime / dt)):
+    fulltime = 30.0 # 30 sec
 
+    for t in range(0, int(fulltime / dt)):
         g = gradient(profile)
 
         print("iteration number %d"%(t))
@@ -168,18 +155,29 @@ def etch(profile):
             gxvsx(g, "gvsx%04d.png" % (t))
             heatmap(profile, "silicon%04d.png" % (t))
 
-        for i in range(0, size):
-            for j in range(0, size):
-                V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
-                H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
-                alphavec = alpha_with_H(g, V, i, j)
-                visc = - Gamma * (alphavec[0] * (dright(profile,i,j,1) - dleft(profile,i,j,1))/2.0
-                                + alphavec[1] * (dbottom(profile,i,j,1) - dtop(profile,i,j,1))/2.0)
-                H = max(0, H0  + visc)
-                profile[i][j] = profile[i][j] + (-1) * dt * H
+        # sophisticated etching in active set:
+        for [i, j] in Layers[0]:
+            V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
+            H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
+            alphavec = alpha_with_H(g, V, i, j)
+            visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1))/2.0 + alphavec[1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1))/2.0)
+            H = max(0, H0 + visc)
+            profile[i][j] = profile[i][j] + (-1) * dt * H
+        # simple etching in not active set:
+        keys = [key for key in Layers]
+        for k in keys:
+            if (k != 0):
+                for [i, j] in Layers[k]:
+                    V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
+                    H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
+                    H = max(0, H0)
+                    profile[i][j] = profile[i][j] - dt * H
+        # relocating the grid points in relative layers:
+        for [i, j] in range(Layers[0]):
+            if ((profile[i][j] >= -0.5 / sizefact and profile[i][j] <= 0.5 / sizefact) == False):
+                if (profile[i][j] < -0.5/sizefact):
 
-                if( H < 0 ):
-                    raise Exception("Negative Hamiltonian")
+
 
     return profile
 
@@ -219,11 +217,9 @@ def fault(profile):
 #======================================================================#
 
 print("\n", '================ INITIAL PROFILE ===============', "\n")
-# initialize(material)
-# final_silicon = etch(material)
-putting_layers(material)
+final_silicon = etch(material)
 
-# print("\n", '================= FINAL PROFILE =================', "\n")
-# heatmap(final_silicon, "final_silicon.png")
-# fault(final_silicon)
+print("\n", '================= FINAL PROFILE =================', "\n")
+heatmap(final_silicon, "final_silicon.png")
+fault(final_silicon)
 

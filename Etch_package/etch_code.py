@@ -159,7 +159,7 @@ def etch(profile):
             # gxvsx(g, "gvsx%04d.png" % (t))
             heatmap(profile, "silicon%04d.png" % (t))
 
-        # sophisticated etching in active set:
+        # sophisticated etching for active set:
         for [i, j] in Layers[0]:
             V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
             H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
@@ -170,7 +170,7 @@ def etch(profile):
             if (abs(d_phi) >= abs(-0.5/sizefact - profile[i][j])):
                 Status[-1].append([[i, j], 0])
 
-        # simple etching in not active set:
+        # simple etching for not active set:
         for k in range(1, max(keys) + 1):
             Dots_with_neighbors_from_previous_layer = []
             Dots_without_neighbors_from_previous_layer = []
@@ -193,7 +193,24 @@ def etch(profile):
                 if (k != max(keys)):
                     Status[k + 1].append([[i, j], k])
             for [i, j] in Dots_without_neighbors_from_previous_layer:
-                profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1], profile[i][j + 1]) + 1.0/sizefact
+                if (i == 0 and j == 0):
+                    profile[i][j] = min(profile[1][0], profile[0][1]) + 1.0/sizefact
+                elif (i == 0 and j == (size - 1)):
+                    profile[i][j] = min(profile[1][size - 1], profile[0][size - 2]) + 1.0/sizefact
+                elif (i == (size - 1) and j == 0):
+                    profile[i][j] = min(profile[size - 1][1], profile[size - 2][0]) + 1.0/sizefact
+                elif (i == (size - 1) and j == (size - 1)):
+                    profile[i][j] = min(profile[size - 1][size - 2], profile[size - 2][size - 1]) + 1.0/sizefact
+                elif (i == 0):
+                    profile[i][j] = min(profile[0][j + 1], profile[0][j - 1], profile[1][j]) + 1.0/sizefact
+                elif (j == 0):
+                    profile[i][j] = min(profile[i + 1][0], profile[i - 1][0], profile[i][1]) + 1.0/sizefact
+                elif (i == (size - 1)):
+                    profile[i][j] = min(profile[size - 1][j - 1], profile[size - 1][j + 1], profile[size - 2][j]) + 1.0/sizefact
+                elif (j == (size - 1)):
+                    profile[i][j] = min(profile[i - 1][size - 1], profile[i + 1][size - 1], profile[i][size - 2]) + 1.0/sizefact
+                else:
+                    profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1], profile[i][j + 1]) + 1.0/sizefact
                 if (k != max(keys)):
                     Status[k + 1].append([[i, j], k])
 
@@ -219,14 +236,35 @@ def etch(profile):
                 if (k != min(keys)):
                     Status[k - 1].append([[i, j], k])
             for [i, j] in Dots_without_neighbors_from_previous_layer:
-                profile[i][j] = max(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1], profile[i][j + 1]) - 1.0/sizefact
+                if (i == 0 and j == 0):
+                    profile[i][j] = min(profile[1][0], profile[0][1]) - 1.0 / sizefact
+                elif (i == 0 and j == (size - 1)):
+                    profile[i][j] = min(profile[1][size - 1], profile[0][size - 2]) - 1.0 / sizefact
+                elif (i == (size - 1) and j == 0):
+                    profile[i][j] = min(profile[size - 1][1], profile[size - 2][0]) - 1.0 / sizefact
+                elif (i == (size - 1) and j == (size - 1)):
+                    profile[i][j] = min(profile[size - 1][size - 2], profile[size - 2][size - 1]) - 1.0 / sizefact
+                elif (i == 0):
+                    profile[i][j] = min(profile[0][j + 1], profile[0][j - 1], profile[1][j]) - 1.0 / sizefact
+                elif (j == 0):
+                    profile[i][j] = min(profile[i + 1][0], profile[i - 1][0], profile[i][1]) - 1.0 / sizefact
+                elif (i == (size - 1)):
+                    profile[i][j] = min(profile[size - 1][j - 1], profile[size - 1][j + 1],
+                                        profile[size - 2][j]) - 1.0 / sizefact
+                elif (j == (size - 1)):
+                    profile[i][j] = min(profile[i - 1][size - 1], profile[i + 1][size - 1],
+                                        profile[i][size - 2]) - 1.0 / sizefact
+                else:
+                    profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1],
+                                        profile[i][j + 1]) - 1.0 / sizefact
                 if (k != min(keys)):
                     Status[k - 1].append([[i, j], k])
 
         for k in keys:
             for element in Status[k]:
                 Layers[k].append(element[0])
-                Layers[element[1]].remove(element[0])
+                if (element[0] in Layers[element[1]]):
+                    Layers[element[1]].remove(element[0])
 
     return profile
 

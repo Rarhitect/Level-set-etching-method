@@ -168,7 +168,7 @@ def etch(profile):
             d_phi = - max(0, H0 + visc) * dt
             profile[i][j] = profile[i][j] + d_phi
             if (abs(d_phi) >= abs(-0.5/sizefact - profile[i][j])):
-                Status[-1].append([i, j])
+                Status[-1].append([[i, j], 0])
 
         # simple etching in not active set:
         for k in range(1, max(keys) + 1):
@@ -190,8 +190,13 @@ def etch(profile):
                 if ([i, j - 1] in Layers[k - 1]):
                     neighbors_value.append(profile[i][j - 1])
                 profile[i][j] = min(neighbors_value) + 1.0/sizefact
+                if (k != max(keys)):
+                    Status[k + 1].append([[i, j], k])
             for [i, j] in Dots_without_neighbors_from_previous_layer:
                 profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1], profile[i][j + 1]) + 1.0/sizefact
+                if (k != max(keys)):
+                    Status[k + 1].append([[i, j], k])
+
         for k in range(-1, min(keys) - 1, -1):
             Dots_with_neighbors_from_previous_layer = []
             Dots_without_neighbors_from_previous_layer = []
@@ -211,8 +216,17 @@ def etch(profile):
                 if ([i, j - 1] in Layers[k + 1]):
                     neighbors_value.append(profile[i][j - 1])
                 profile[i][j] = max(neighbors_value) - 1.0/sizefact
+                if (k != min(keys)):
+                    Status[k - 1].append([[i, j], k])
             for [i, j] in Dots_without_neighbors_from_previous_layer:
                 profile[i][j] = max(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1], profile[i][j + 1]) - 1.0/sizefact
+                if (k != min(keys)):
+                    Status[k - 1].append([[i, j], k])
+
+        for k in keys:
+            for element in Status[k]:
+                Layers[k].append(element[0])
+                Layers[element[1]].remove(element[0])
 
     return profile
 

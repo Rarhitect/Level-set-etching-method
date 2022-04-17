@@ -10,95 +10,99 @@ sizefact = 5
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
 
-numerics_set_sizefact(sizefact,size)
-plotting_set_sizefact(sizefact,size)
+numerics_set_sizefact(sizefact, size)
+plotting_set_sizefact(sizefact, size)
+
 
 def gen_edges():
-
     prfl = [
-    [22.400000000000000,0.00000000000000000],
-    [22.365196078431374,-0.23547880690737522],
-    [19.79166666666667,-0.6279434850863392],
-    [17.585784313725494,-0.9419152276295097],
-    [15.196078431372552,-1.883830455259023],
-    [15.07352941176471,-4.7880690737833564],
-    [15.747549019607849,-7.770800627943483],
-    [16.05392156862745,-10.518053375196228],
-    [16.66666666666667,-13.108320251177393],
-    [17.585784313725494,-15.62009419152276],
-    [18.56617647058824,-18.367346938775505],
-    [19.607843137254907,-21.19309262166405],
-    [20.83333333333334,-23.46938775510204],
-    [22.30392156862745,-25.90266875981161],
-    [24.142156862745104,-28.257456828885395],
-    [26.102941176470594,-30.612244897959187],
-    [28.860294117647065,-32.49607535321821],
-    [31.556372549019613,-33.28100470957614],
-    [34.742647058823536,-33.98744113029827],
-    [37.56127450980392,-34.065934065934066],
-    [40.563725490196084,-34.14442700156986],
-    [43.50490196078432,-34.222919937205646],
-    [46.568627450980394,-34.301412872841446],
-    [49.387254901960794,-34.301412872841446],
-    [50.000000000000001,-34.301412872841446]
+        [22.400000000000000, 0.00000000000000000],
+        [22.365196078431374, -0.23547880690737522],
+        [19.79166666666667, -0.6279434850863392],
+        [17.585784313725494, -0.9419152276295097],
+        [15.196078431372552, -1.883830455259023],
+        [15.07352941176471, -4.7880690737833564],
+        [15.747549019607849, -7.770800627943483],
+        [16.05392156862745, -10.518053375196228],
+        [16.66666666666667, -13.108320251177393],
+        [17.585784313725494, -15.62009419152276],
+        [18.56617647058824, -18.367346938775505],
+        [19.607843137254907, -21.19309262166405],
+        [20.83333333333334, -23.46938775510204],
+        [22.30392156862745, -25.90266875981161],
+        [24.142156862745104, -28.257456828885395],
+        [26.102941176470594, -30.612244897959187],
+        [28.860294117647065, -32.49607535321821],
+        [31.556372549019613, -33.28100470957614],
+        [34.742647058823536, -33.98744113029827],
+        [37.56127450980392, -34.065934065934066],
+        [40.563725490196084, -34.14442700156986],
+        [43.50490196078432, -34.222919937205646],
+        [46.568627450980394, -34.301412872841446],
+        [49.387254901960794, -34.301412872841446],
+        [50.000000000000001, -34.301412872841446]
     ]
 
-
-    n=0
-    xi = round(sizefact*prfl[0][0])
+    n = 0
+    xi = round(sizefact * prfl[0][0])
     eta = 0
     etap = eta
     ret = []
 
-    while (n+1)<len(prfl):
-#       skn = math.sqrt( (prfl[n][0]-xi/sizefact)**2 + (prfl[n][1]-eta/sizefact)**2 ) 
-       nnext = min(n+1,len(prfl)-1)
-#       snn = math.sqrt( (prfl[n][0]-prfl[nnext][0])**2 + (prfl[n][1]-prfl[nnext][1])**2 ) 
-       n = n + max( 0, int(np.sign( abs(xi/sizefact-prfl[n][0]) - abs(prfl[nnext][0]-prfl[n][0]) + 1e-15)) )
-       nnext = min(n+1,len(prfl)-1)
-       etap=eta
-       # print("y(n), y(k), slope(xn,xi,xn+1), y(n+1): %g, %g, %g(%g,%g,%g), %g "%(
-       #     prfl[n][1],
-       #     ( prfl[n][1] + ( prfl[nnext][1]-prfl[n][1])*abs(xi/sizefact-prfl[n][0])*
-       #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
-       #     ( abs(xi/sizefact-prfl[n][0])*
-       #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
-       #     prfl[n][0], xi/sizefact, prfl[nnext][0],
-       #
-       #     prfl[nnext][1]))
+    while (n + 1) < len(prfl):
+        #       skn = math.sqrt( (prfl[n][0]-xi/sizefact)**2 + (prfl[n][1]-eta/sizefact)**2 )
+        nnext = min(n + 1, len(prfl) - 1)
+        #       snn = math.sqrt( (prfl[n][0]-prfl[nnext][0])**2 + (prfl[n][1]-prfl[nnext][1])**2 )
+        n = n + max(0, int(np.sign(abs(xi / sizefact - prfl[n][0]) - abs(prfl[nnext][0] - prfl[n][0]) + 1e-15)))
+        nnext = min(n + 1, len(prfl) - 1)
+        etap = eta
+        # print("y(n), y(k), slope(xn,xi,xn+1), y(n+1): %g, %g, %g(%g,%g,%g), %g "%(
+        #     prfl[n][1],
+        #     ( prfl[n][1] + ( prfl[nnext][1]-prfl[n][1])*abs(xi/sizefact-prfl[n][0])*
+        #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
+        #     ( abs(xi/sizefact-prfl[n][0])*
+        #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
+        #     prfl[n][0], xi/sizefact, prfl[nnext][0],
+        #
+        #     prfl[nnext][1]))
 
-       eta = math.floor(sizefact * abs(prfl[n][1] + (prfl[nnext][1]-prfl[n][1])*(xi/sizefact-prfl[n][0])*max(0,1.0/(prfl[nnext][0]-prfl[n][0]-1e-15))) )
-       # print("etap --- eta = %d --- %d"%(etap,eta))
-       for i in range(etap,eta+1):
-           ret.append([i,xi])
-       xi = xi + int(np.sign(prfl[nnext][0]-prfl[n][0]))
+        eta = math.floor(sizefact * abs(
+            prfl[n][1] + (prfl[nnext][1] - prfl[n][1]) * (xi / sizefact - prfl[n][0]) * max(0, 1.0 / (
+                        prfl[nnext][0] - prfl[n][0] - 1e-15))))
+        # print("etap --- eta = %d --- %d"%(etap,eta))
+        for i in range(etap, eta + 1):
+            ret.append([i, xi])
+        xi = xi + int(np.sign(prfl[nnext][0] - prfl[n][0]))
 
     return ret
 
+
 def gen_edges_circle(rad=10.0):
     ret = []
-    for j in range(int((50-rad)*sizefact),50*sizefact+1):
+    for j in range(int((50 - rad) * sizefact), 50 * sizefact + 1):
         x = j / sizefact
-        xp = (j-1) / sizefact
-        ysq = max( 0.0, rad*rad - ( 50.0 - x ) * ( 50.0 - x ) )
-        ysqp = max( 0.0, rad*rad - ( 50.0 - xp ) * ( 50.0 - xp ) )
-        yp = sizefact * np.sqrt( ysqp )
-        y = sizefact * np.sqrt( ysq )
-        for i in range(math.floor(yp),math.floor(y)+1):
-            ret.append([i,j])
-        
-    return  ret
+        xp = (j - 1) / sizefact
+        ysq = max(0.0, rad * rad - (50.0 - x) * (50.0 - x))
+        ysqp = max(0.0, rad * rad - (50.0 - xp) * (50.0 - xp))
+        yp = sizefact * np.sqrt(ysqp)
+        y = sizefact * np.sqrt(ysq)
+        for i in range(math.floor(yp), math.floor(y) + 1):
+            ret.append([i, j])
+
+    return ret
 
 
+# edge=gen_edges_circle(30.0)
+edge = gen_edges()
 
-#edge=gen_edges_circle(30.0)
-edge=gen_edges()
+
 # print(edge)
 
 def initialize(profile):
     for i in range(0, size):
         for j in range(0, size):
-            profile[i][j] = sdf(i,j,edge)
+            profile[i][j] = sdf(i, j, edge)
+
 
 Vx = 24.0  # nm/min
 Vy = 30.0  # nm/min
@@ -106,8 +110,8 @@ Vxy = 0.5  # nm/min
 
 
 def etch_rate(x, y):
-#    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
-#    return rate_vector
+    #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
+    #    return rate_vector
     if (x == 0 and y == 0):
         return [0, 0]
     rate_vector = [x, y] / np.sqrt(x * x + y * y) * sizefact / 60.0
@@ -135,8 +139,10 @@ def putting_layers(profile):
         # print(Layers)
     return Layers
 
+
 def neighbor_dots(i, j):
-    return [[i+1, j], [i-1, j], [i, j-1], [i, j-1]]
+    return [[i + 1, j], [i - 1, j], [i, j - 1], [i, j - 1]]
+
 
 def etch(profile):
     initialize(profile)
@@ -144,16 +150,18 @@ def etch(profile):
     Status = dict()
     Layers = putting_layers(profile)
     keys = [key for key in Layers]
-    for k in keys:
-        Status[k] = []
 
     dt = 0.05  # time step in seconds
-    fulltime = 30.0 # 30 sec
+    fulltime = 30.0  # 30 sec
 
     for t in range(0, int(fulltime / dt)):
+
+        for k in keys:
+            Status[k] = []
+
         g = gradient(profile)
 
-        print("iteration number %d"%(t))
+        print("iteration number %d" % (t))
         if (t % 50 == 0):
             # phivsx(profile, "phivsx%04d.png" % (t))
             # gxvsx(g, "gvsx%04d.png" % (t))
@@ -164,10 +172,11 @@ def etch(profile):
             V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
             H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
             alphavec = alpha_with_H(g, V, i, j)
-            visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1))/2.0 + alphavec[1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1))/2.0)
+            visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1)) / 2.0 + alphavec[1] * (
+                        dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
             d_phi = - max(0, H0 + visc) * dt
             profile[i][j] = profile[i][j] + d_phi
-            if (abs(d_phi) >= abs(-0.5/sizefact - profile[i][j])):
+            if (abs(d_phi) >= abs(-0.5 / sizefact - profile[i][j])):
                 Status[-1].append([[i, j], 0])
 
         # simple etching for not active set:
@@ -189,30 +198,39 @@ def etch(profile):
                     neighbors_value.append(profile[i][j - 1])
                 if ([i, j - 1] in Layers[k - 1]):
                     neighbors_value.append(profile[i][j - 1])
-                profile[i][j] = min(neighbors_value) + 1.0/sizefact
-                if (k != max(keys)):
-                    Status[k + 1].append([[i, j], k])
+                profile[i][j] = min(neighbors_value) + 1.0 / sizefact
+                if ((0.5 + k) < profile[i][j]):
+                    if (k != max(keys)):
+                        Status[k + 1].append([[i, j], k])
+                    if (k == max(keys)):
+                        Layers[k].remove([i, j])
             for [i, j] in Dots_without_neighbors_from_previous_layer:
                 if (i == 0 and j == 0):
-                    profile[i][j] = min(profile[1][0], profile[0][1]) + 1.0/sizefact
+                    profile[i][j] = min(profile[1][0], profile[0][1]) + 1.0 / sizefact
                 elif (i == 0 and j == (size - 1)):
-                    profile[i][j] = min(profile[1][size - 1], profile[0][size - 2]) + 1.0/sizefact
+                    profile[i][j] = min(profile[1][size - 1], profile[0][size - 2]) + 1.0 / sizefact
                 elif (i == (size - 1) and j == 0):
-                    profile[i][j] = min(profile[size - 1][1], profile[size - 2][0]) + 1.0/sizefact
+                    profile[i][j] = min(profile[size - 1][1], profile[size - 2][0]) + 1.0 / sizefact
                 elif (i == (size - 1) and j == (size - 1)):
-                    profile[i][j] = min(profile[size - 1][size - 2], profile[size - 2][size - 1]) + 1.0/sizefact
+                    profile[i][j] = min(profile[size - 1][size - 2], profile[size - 2][size - 1]) + 1.0 / sizefact
                 elif (i == 0):
-                    profile[i][j] = min(profile[0][j + 1], profile[0][j - 1], profile[1][j]) + 1.0/sizefact
+                    profile[i][j] = min(profile[0][j + 1], profile[0][j - 1], profile[1][j]) + 1.0 / sizefact
                 elif (j == 0):
-                    profile[i][j] = min(profile[i + 1][0], profile[i - 1][0], profile[i][1]) + 1.0/sizefact
+                    profile[i][j] = min(profile[i + 1][0], profile[i - 1][0], profile[i][1]) + 1.0 / sizefact
                 elif (i == (size - 1)):
-                    profile[i][j] = min(profile[size - 1][j - 1], profile[size - 1][j + 1], profile[size - 2][j]) + 1.0/sizefact
+                    profile[i][j] = min(profile[size - 1][j - 1], profile[size - 1][j + 1],
+                                        profile[size - 2][j]) + 1.0 / sizefact
                 elif (j == (size - 1)):
-                    profile[i][j] = min(profile[i - 1][size - 1], profile[i + 1][size - 1], profile[i][size - 2]) + 1.0/sizefact
+                    profile[i][j] = min(profile[i - 1][size - 1], profile[i + 1][size - 1],
+                                        profile[i][size - 2]) + 1.0 / sizefact
                 else:
-                    profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1], profile[i][j + 1]) + 1.0/sizefact
-                if (k != max(keys)):
-                    Status[k + 1].append([[i, j], k])
+                    profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1],
+                                        profile[i][j + 1]) + 1.0 / sizefact
+                if ((0.5 + k) < profile[i][j]):
+                    if (k != max(keys)):
+                        Status[k + 1].append([[i, j], k])
+                    if (k == max(keys)):
+                        Layers[k].remove([i, j])
 
         for k in range(-1, min(keys) - 1, -1):
             Dots_with_neighbors_from_previous_layer = []
@@ -232,33 +250,39 @@ def etch(profile):
                     neighbors_value.append(profile[i][j - 1])
                 if ([i, j - 1] in Layers[k + 1]):
                     neighbors_value.append(profile[i][j - 1])
-                profile[i][j] = max(neighbors_value) - 1.0/sizefact
-                if (k != min(keys)):
-                    Status[k - 1].append([[i, j], k])
+                profile[i][j] = max(neighbors_value) - 1.0 / sizefact
+                if ((-0.5 + k) > profile[i][j]):
+                    if (k != min(keys)):
+                        Status[k - 1].append([[i, j], k])
+                    if (k == max(keys)):
+                        Layers[k].remove([i, j])
             for [i, j] in Dots_without_neighbors_from_previous_layer:
                 if (i == 0 and j == 0):
-                    profile[i][j] = min(profile[1][0], profile[0][1]) - 1.0 / sizefact
+                    profile[i][j] = max(profile[1][0], profile[0][1]) - 1.0 / sizefact
                 elif (i == 0 and j == (size - 1)):
-                    profile[i][j] = min(profile[1][size - 1], profile[0][size - 2]) - 1.0 / sizefact
+                    profile[i][j] = max(profile[1][size - 1], profile[0][size - 2]) - 1.0 / sizefact
                 elif (i == (size - 1) and j == 0):
-                    profile[i][j] = min(profile[size - 1][1], profile[size - 2][0]) - 1.0 / sizefact
+                    profile[i][j] = max(profile[size - 1][1], profile[size - 2][0]) - 1.0 / sizefact
                 elif (i == (size - 1) and j == (size - 1)):
-                    profile[i][j] = min(profile[size - 1][size - 2], profile[size - 2][size - 1]) - 1.0 / sizefact
+                    profile[i][j] = max(profile[size - 1][size - 2], profile[size - 2][size - 1]) - 1.0 / sizefact
                 elif (i == 0):
-                    profile[i][j] = min(profile[0][j + 1], profile[0][j - 1], profile[1][j]) - 1.0 / sizefact
+                    profile[i][j] = max(profile[0][j + 1], profile[0][j - 1], profile[1][j]) - 1.0 / sizefact
                 elif (j == 0):
-                    profile[i][j] = min(profile[i + 1][0], profile[i - 1][0], profile[i][1]) - 1.0 / sizefact
+                    profile[i][j] = max(profile[i + 1][0], profile[i - 1][0], profile[i][1]) - 1.0 / sizefact
                 elif (i == (size - 1)):
-                    profile[i][j] = min(profile[size - 1][j - 1], profile[size - 1][j + 1],
+                    profile[i][j] = max(profile[size - 1][j - 1], profile[size - 1][j + 1],
                                         profile[size - 2][j]) - 1.0 / sizefact
                 elif (j == (size - 1)):
-                    profile[i][j] = min(profile[i - 1][size - 1], profile[i + 1][size - 1],
+                    profile[i][j] = max(profile[i - 1][size - 1], profile[i + 1][size - 1],
                                         profile[i][size - 2]) - 1.0 / sizefact
                 else:
-                    profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1],
+                    profile[i][j] = max(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1],
                                         profile[i][j + 1]) - 1.0 / sizefact
-                if (k != min(keys)):
-                    Status[k - 1].append([[i, j], k])
+                if ((-0.5 + k) > profile[i][j]):
+                    if (k != min(keys)):
+                        Status[k - 1].append([[i, j], k])
+                    if (k == max(keys)):
+                        Layers[k].remove([i, j])
 
         for k in keys:
             for element in Status[k]:
@@ -278,7 +302,7 @@ def fault(profile):
         for j in range(0, size):
             if (material[i][j] <= 0):
                 list_of_points.append(
-                    [float(j / sizefact), -float(i / sizefact)]) 
+                    [float(j / sizefact), -float(i / sizefact)])
                 y.append(float(i / sizefact))  # конвертация номеров ячеек в координаты
                 break
     xp = []
@@ -291,7 +315,7 @@ def fault(profile):
     x = np.interp(y, yp, xp)
     fault = 0
     for i in range(0, len(list_of_points)):
-        fault += abs((list_of_points[i][0] - x[i])/list_of_points[i][0])
+        fault += abs((list_of_points[i][0] - x[i]) / list_of_points[i][0])
     # fault_list.append(fault)
     # if (len(fault_list) > 1):
     #     if (fault_list[-1] < best_fault):
@@ -299,9 +323,11 @@ def fault(profile):
     # else:
     #     best_fault = fault_list[0]
 
-    print("\n", 'Result fault from expected profile:', fault/len(list_of_points)) # вернется среднее относительное отклонение
+    print("\n", 'Result fault from expected profile:',
+          fault / len(list_of_points))  # вернется среднее относительное отклонение
 
-#======================================================================#
+
+# ======================================================================#
 
 print("\n", '================ INITIAL PROFILE ===============', "\n")
 final_silicon = etch(material)

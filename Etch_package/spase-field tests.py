@@ -30,27 +30,6 @@ profile = form_the_space(space) # generating the edge in 1D
 
 # print(profile)
 
-L_0 = [] # this is our layer of active points
-L_b = [] # 'b' means backward, as this is L_{-1}
-L_f = [] # 'f' means forward, as this is L_{+1}
-
-for i in range(len(profile)):
-    if (profile[i] >= -0.5 and profile[i] <= 0.5):
-        L_0.append(i)
-    if (profile[i] >= -1.5 and profile[i] < -0.5):
-        L_b.append(i)
-    if (profile[i] > 0.5 and profile[i] <= 1.5):
-        L_f.append(i)
-
-print("L_0 = ", L_0)
-print("L_{-1} = ", L_b)
-print("L_{+1} = ", L_f)
-
-# status lists:
-S_0 = []
-S_b = []
-S_f = []
-
 def dleft_1d(profile, i, h):
     inb = max(0, i - 1)
     return (profile[i] - profile[inb]) / h
@@ -85,6 +64,26 @@ def alpha_1d(V):
     return alpha
 
 def etch_1d(profile):
+    L_0 = []  # this is our layer of active points
+    L_b = []  # 'b' means backward, as this is L_{-1}
+    L_f = []  # 'f' means forward, as this is L_{+1}
+
+    for i in range(len(profile)):
+        if (profile[i] >= -0.5 and profile[i] <= 0.5):
+            L_0.append(i)
+        if (profile[i] >= -1.5 and profile[i] < -0.5):
+            L_b.append(i)
+        if (profile[i] > 0.5 and profile[i] <= 1.5):
+            L_f.append(i)
+
+    # print("L_0 = ", L_0)
+    # print("L_{-1} = ", L_b)
+    # print("L_{+1} = ", L_f)
+
+    # status lists:
+    S_b = []
+    S_f = []
+
     dt = 0.05  # in sec
     fulltime = 30.0  # 30 sec
     for t in range(0, int(fulltime / dt)):
@@ -93,7 +92,7 @@ def etch_1d(profile):
 
         print("iteration number %d" % (t))
 
-        for i in range(0, size):
+        for i in range(L_0):
             V = etch_rate_1d
             H0 = V * g[i]
             alpha = alpha_1d(V)

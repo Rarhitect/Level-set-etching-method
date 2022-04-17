@@ -168,19 +168,24 @@ def etch(profile):
             heatmap(profile, "silicon%04d.png" % (t))
 
         # sophisticated etching for active set:
-        for [i, j] in Layers[0]:
-            V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
-            H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
-            alphavec = alpha_with_H(g, V, i, j)
-            visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1)) / 2.0 + alphavec[1] * (
-                        dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
-            d_phi = - max(0, H0 + visc) * dt
-            profile[i][j] = profile[i][j] + d_phi
-            if (abs(d_phi) >= abs(-0.5 / sizefact - profile[i][j])):
-                Status[-1].append([[i, j], 0])
+        for k in [-1, 0, 1]:
+            for [i, j] in Layers[k]:
+                V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
+                H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
+                alphavec = alpha_with_H(g, V, i, j)
+                visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1)) / 2.0 + alphavec[1] * (
+                            dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
+                d_phi = - max(0, H0 + visc) * dt
+                profile[i][j] = profile[i][j] + d_phi
+                if (k == 1):
+                    if (profile[i][j] < 0.5):
+                        Status[0].append([[i, j], 1])
+                else:
+                    if (profile[i][j] < (-0.5 + k)):
+                        Status[k-1].append([[i, j], k])
 
         # simple etching for not active set:
-        for k in range(1, max(keys) + 1):
+        for k in range(2, max(keys) + 1):
             Dots_with_neighbors_from_previous_layer = []
             Dots_without_neighbors_from_previous_layer = []
             for [i, j] in Layers[k]:
@@ -232,7 +237,7 @@ def etch(profile):
                     if (k == max(keys)):
                         Layers[k].remove([i, j])
 
-        for k in range(-1, min(keys) - 1, -1):
+        for k in range(-2, min(keys) - 1, -1):
             Dots_with_neighbors_from_previous_layer = []
             Dots_without_neighbors_from_previous_layer = []
             for [i, j] in Layers[k]:

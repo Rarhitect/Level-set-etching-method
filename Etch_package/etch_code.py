@@ -3,6 +3,7 @@ import math
 import csv
 from plotting import *
 from numerics import *
+from PIL import Image
 
 # global parameters
 Gamma = 3
@@ -103,28 +104,6 @@ def initialize(profile):
         for j in range(0, size):
             profile[i][j] = sdf(i, j, edge)
 
-
-Vx = 24.0  # nm/min
-Vy = 30.0  # nm/min
-Vxy = 0.5  # nm/min
-
-
-def etch_rate(x, y):
-    #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
-    #    return rate_vector
-    if (x == 0 and y == 0):
-        return [0, 0]
-    rate_vector = [x, y] / np.sqrt(x * x + y * y) * sizefact / 60.0
-    if (x == 0):
-        return rate_vector * Vy  # nm/min
-    elif (y == 0):
-        return rate_vector * Vx  # nm/min
-    elif (abs(x / y) > 1):
-        return rate_vector * ((abs(x) - abs(y)) / abs(x) * Vy + abs(y) / abs(x) * Vxy)
-    else:
-        return rate_vector * ((abs(y) - abs(x)) / abs(y) * Vx + abs(x) / abs(y) * Vxy)
-
-
 def putting_layers(profile):
     Layers = dict()
     # filling in the layers:
@@ -154,6 +133,8 @@ def etch(profile):
     dt = 0.05  # time step in seconds
     fulltime = 30.0  # 30 sec
 
+    frames = []
+
     for t in range(0, int(fulltime / dt)):
 
         for k in keys:
@@ -166,6 +147,8 @@ def etch(profile):
             # phivsx(profile, "phivsx%04d.png" % (t))
             # gxvsx(g, "gvsx%04d.png" % (t))
             heatmap(profile, "silicon%04d.png" % (t))
+            frame = Image.open(f'silicon%04d.png' % (t))
+            frames.append(frame)
 
         # sophisticated etching for active set:
         for k in [-1, 0, 1]:
@@ -173,7 +156,8 @@ def etch(profile):
                 V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
                 H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
                 alphavec = alpha_with_H(g, V, i, j)
-                visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1)) / 2.0 + alphavec[1] * (
+                visc = - Gamma * (
+                            alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1)) / 2.0 + alphavec[1] * (
                             dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
                 d_phi = - max(0, H0 + visc) * dt
                 profile[i][j] = profile[i][j] + d_phi
@@ -294,7 +278,14 @@ def etch(profile):
                 Layers[k].append(element[0])
                 if (element[0] in Layers[element[1]]):
                     Layers[element[1]].remove(element[0])
-
+    frames[0].save(
+        'etch_evolution.gif',
+        save_all=True,
+        append_images=frames[1:],
+        optimize=True,
+        duration=50,
+        loop=0
+    )
     return profile
 
 

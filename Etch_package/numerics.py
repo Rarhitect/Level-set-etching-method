@@ -135,12 +135,31 @@ def gradient(profile):
 def norm(vector):
     return np.sqrt(vector[0] * vector[0] + vector[1] * vector[1])
 
+Vx = 24.0  # nm/min
+Vy = 30.0  # nm/min
+Vxy = 0.5  # nm/min
 
-def dV_dnx(x, y,etch_rate):  # производная по направлению n_{x}
+def etch_rate(x, y):
+    #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
+    #    return rate_vector
+    if (x == 0 and y == 0):
+        return [0, 0]
+    rate_vector = [x, y] / np.sqrt(x * x + y * y) * sizefact / 60.0
+    if (x == 0):
+        return rate_vector * Vy  # nm/min
+    elif (y == 0):
+        return rate_vector * Vx  # nm/min
+    elif (abs(x / y) > 1):
+        return rate_vector * ((abs(x) - abs(y)) / abs(x) * Vy + abs(y) / abs(x) * Vxy)
+    else:
+        return rate_vector * ((abs(y) - abs(x)) / abs(y) * Vx + abs(x) / abs(y) * Vxy)
+
+
+def dV_dnx(x, y):  # производная по направлению n_{x}
     return (etch_rate(x + delta_N, y) - etch_rate(x - delta_N, y)) / (2 * delta_N)
 
 
-def dV_dny(x, y,etch_rate):  # производная по направлению n_{y}
+def dV_dny(x, y):  # производная по направлению n_{y}
     return (etch_rate(x, y + delta_N) - etch_rate(x, y - delta_N)) / (2 * delta_N)
 
 
@@ -220,3 +239,20 @@ def alpha_with_H(gradient, etch_rate, i, j):
 
     return alpha_array
 
+def viscosity_coeffs(V, gradient, i, j):
+    alpha = [0, 0]
+
+    normal = normal_phi(gradient, i, j)
+    g = gradient[i][j]
+    nabla_phi_square = norm(g)**2
+    phi_x = g[0]
+    phi_y = g[1]
+    phi_x_square = g[0]**2
+    phi_y_square = g[1]**2
+    V_x = dV_dnx(normal[0], normal[1])
+    V_y = dV_dny(normal[0], normal[1])
+
+    alpha[0] = norm(V_x * phi_y_square / nabla_phi_square - V_y * phi_y * phi_x / nabla_phi_square + V * normal[0])
+    alpha[1] = norm(V_y * phi_x_square / nabla_phi_square - V_x * phi_x * phi_y / nabla_phi_square + V * normal[1])
+
+    return alpha

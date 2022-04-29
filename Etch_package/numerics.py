@@ -186,14 +186,14 @@ def alpha_local(profile, gradient, etch_rate, i, j, etch_rate_func):
     return alpha_array
 
 
-def alpha(gradient, etch_rate, i, j, etch_rate_func):
+def alpha(gradient, etch_rate, i, j):
 
     alpha_array = [0, 0]
 
     normal = normal_phi(gradient, i, j)
     grad = gradient[i][j]
-    dVdnx = dV_dnx(normal[0], normal[1],etch_rate_func)
-    dVdny = dV_dny(normal[0], normal[1],etch_rate_func)
+    dVdnx = dV_dnx(normal[0], normal[1])
+    dVdny = dV_dny(normal[0], normal[1])
 
     grad_denom = (grad[0] ** 2 + grad[1] ** 2 + ERR)
 

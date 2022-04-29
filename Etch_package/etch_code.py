@@ -68,8 +68,7 @@ def gen_edges():
         #     prfl[nnext][1]))
 
         eta = math.floor(sizefact * abs(
-            prfl[n][1] + (prfl[nnext][1] - prfl[n][1]) * (xi / sizefact - prfl[n][0]) * max(0, 1.0 / (
-                        prfl[nnext][0] - prfl[n][0] - 1e-15))))
+            prfl[n][1] + (prfl[nnext][1] - prfl[n][1]) * (xi / sizefact - prfl[n][0]) * max(0, 1.0 / (prfl[nnext][0] - prfl[n][0] - 1e-15))))
         # print("etap --- eta = %d --- %d"%(etap,eta))
         for i in range(etap, eta + 1):
             ret.append([i, xi])
@@ -155,7 +154,7 @@ def etch(profile):
             for [i, j] in Layers[k]:
                 V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
                 H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
-                alphavec = alpha_with_H(g, V, i, j)
+                alphavec = alpha(g, V, i, j)
                 visc = - Gamma * (
                             alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1)) / 2.0 + alphavec[1] * (
                             dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
@@ -283,7 +282,7 @@ def etch(profile):
         save_all=True,
         append_images=frames[1:],
         optimize=True,
-        duration=50,
+        duration=200,
         loop=0
     )
     return profile

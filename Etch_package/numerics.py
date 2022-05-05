@@ -3,8 +3,8 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact=0
-size=0
+sizefact = 5
+size = sizefact * 50
 
 def numerics_set_sizefact(sfact,s):
     global sizefact,size
@@ -14,27 +14,27 @@ def numerics_set_sizefact(sfact,s):
 
 def sdf(i, j, edge):
     global sizefact
-#    val = 50.0 *sizefact
-    normals=[]
+#    val = 50.0 * sizefact
+    normals = []
     kmin=0
-    minvec=[0.0,0.0]
-    mindist=50.0 * sizefact
+    minvec = [0.0, 0.0]
+    mindist = 50.0 * sizefact
     for k in range(len(edge)):
         vec = [edge[k][0] - i, edge[k][1] - j]
         dist = norm(vec) / sizefact
-        if(dist<mindist):
-            mindist=dist
-            kmin=k
-            minvec=vec
+        if(dist < mindist):
+            mindist = dist
+            kmin = k
+            minvec = vec
         else:
             continue
-        if(norm(vec) <1e-5):
+        if(norm(vec) < 1e-5):
             return 0.0
 
 
-    previ = max(0,kmin-10)
-    nexti = min(kmin+10,len(edge)-1)
-    knormal = [-(edge[nexti][1]-edge[previ][1]), (edge[nexti][0]-edge[previ][0]) ]
+    previ = max(0, kmin-10)
+    nexti = min(kmin+10, len(edge)-1)
+    knormal = [-(edge[nexti][1]-edge[previ][1]), (edge[nexti][0]-edge[previ][0])]
 
     sign = np.sign(minvec[0]*knormal[0] + minvec[1]*knormal[1]) #/(norm(vec)*norm(knormal))
     #print("minvec: (%g, %g); normal: (%g, %g); mindist: %g; sign: %g"%(minvec[0],minvec[1],knormal[0],knormal[1],mindist,sign))

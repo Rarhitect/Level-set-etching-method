@@ -7,7 +7,7 @@ from PIL import Image
 import time
 
 # global parameters
-Gamma = 3
+Gamma = 3.0
 sizefact = 5
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
@@ -111,7 +111,7 @@ def putting_layers(profile):
         Layers[i] = []
         for j in range(0, size):
             for k in range(0, size):
-                if (profile[j][k] >= (-0.5 + i) / sizefact and profile[j][k] <= (0.5 + i) / sizefact):
+                if (profile[j][k] > (-0.5 + i) / sizefact and profile[j][k] <= (0.5 + i) / sizefact):
                     Layers[i].append([j, k])
         if (np.size(Layers[i]) == 0):
             del Layers[i]
@@ -122,6 +122,10 @@ def putting_layers(profile):
 def neighbor_dots(i, j):
     return [[i + 1, j], [i - 1, j], [i, j - 1], [i, j - 1]]
 
+def status_refresh(profile, i, j, k, Status):
+    for l in [-3, -2, -1, 1, 2, 3]:
+        if(profile[i][j] > (-0.5 + k + l) and profile[i][j] <= (0.5 + k + l)):
+            Status[l].append([[i, j], k])
 
 def etch(profile):
     start = time.time()
@@ -142,7 +146,7 @@ def etch(profile):
     for t in range(0, int(fulltime / dt)):
         iteration_start = time.time()
 
-        for k in keys:
+        for k in [-3, -2, -1, 1, 2, 3]:
             Status[k] = []
 
         g = gradient(profile)
@@ -166,12 +170,7 @@ def etch(profile):
                             dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
                 d_phi = - max(0, H0 + visc) * dt
                 profile[i][j] = profile[i][j] + d_phi
-                if (k == 1):
-                    if (profile[i][j] < (0.5/sizefact)):
-                        Status[0].append([[i, j], 1])
-                else:
-                    if (profile[i][j] < ((-0.5 + k)/sizefact)):
-                        Status[k-1].append([[i, j], k])
+                status_refresh(profile, i, j, k, Status)
 
         # simple etching for not active set:
         for k in range(2, max(keys) + 1):
@@ -193,11 +192,7 @@ def etch(profile):
                 if ([i, j - 1] in Layers[k - 1]):
                     neighbors_value.append(profile[i][j - 1])
                 profile[i][j] = min(neighbors_value) + 1.0 / sizefact
-                if (((0.5 + k)/sizefact) < profile[i][j]):
-                    if (k != max(keys)):
-                        Status[k + 1].append([[i, j], k])
-                    if (k == max(keys)):
-                        Layers[k].remove([i, j])
+                status_refresh(profile, i, j, k, Status)
             for [i, j] in Dots_without_neighbors_from_previous_layer:
                 if (i == 0 and j == 0):
                     profile[i][j] = min(profile[1][0], profile[0][1]) + 1.0 / sizefact
@@ -220,11 +215,7 @@ def etch(profile):
                 else:
                     profile[i][j] = min(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1],
                                         profile[i][j + 1]) + 1.0 / sizefact
-                if (((0.5 + k)/sizefact) < profile[i][j]):
-                    if (k != max(keys)):
-                        Status[k + 1].append([[i, j], k])
-                    if (k == max(keys)):
-                        Layers[k].remove([i, j])
+                status_refresh(profile, i, j, k, Status)
 
         for k in range(-2, min(keys) - 1, -1):
             Dots_with_neighbors_from_previous_layer = []
@@ -245,11 +236,7 @@ def etch(profile):
                 if ([i, j - 1] in Layers[k + 1]):
                     neighbors_value.append(profile[i][j - 1])
                 profile[i][j] = max(neighbors_value) - 1.0 / sizefact
-                if (((-0.5 + k)/sizefact) > profile[i][j]):
-                    if (k != min(keys)):
-                        Status[k - 1].append([[i, j], k])
-                    if (k == min(keys)):
-                        Layers[k].remove([i, j])
+                status_refresh(profile, i, j, k, Status)
             for [i, j] in Dots_without_neighbors_from_previous_layer:
                 if (i == 0 and j == 0):
                     profile[i][j] = max(profile[1][0], profile[0][1]) - 1.0 / sizefact
@@ -272,19 +259,17 @@ def etch(profile):
                 else:
                     profile[i][j] = max(profile[i - 1][j], profile[i + 1][j], profile[i][j - 1],
                                         profile[i][j + 1]) - 1.0 / sizefact
-                if (((-0.5 + k)/sizefact) > profile[i][j]):
-                    if (k != min(keys)):
-                        Status[k - 1].append([[i, j], k])
-                    if (k == min(keys)):
-                        Layers[k].remove([i, j])
+                status_refresh(profile, i, j, k, Status)
 
-        for k in keys:
-            for element in Status[k]:
-                Layers[k].append(element[0])
-                if (element[0] in Layers[element[1]]):
+        for l in [-3, -2, -1, 1, 2, 3]:
+            for element in Status[l]:
+                if (((element[1] + l) in keys) == False):
+                    Layers[element[1]].remove(element[0])
+                else:
+                    Layers[element[1] + l].append(element[0])
                     Layers[element[1]].remove(element[0])
 
-        print("Iteration %d" %(t), "took: %.5s seconds" %(time.time() - iteration_start))
+        print("Iteration %d" % (t), "took: %.5s seconds" % (time.time() - iteration_start))
 
     frames[0].save(
         'etch_evolution.gif',
@@ -334,9 +319,10 @@ def fault(profile):
 # ======================================================================#
 
 print("\n", '================ STARTING ===============', "\n")
+program_start = time.time()
 final_silicon = etch(material)
 
 print("\n", '================= FINISH =================', "\n")
 heatmap(final_silicon, "final_silicon.png")
 fault(final_silicon)
-
+print("Total work: %s seconds" % (time.time() - program_start))

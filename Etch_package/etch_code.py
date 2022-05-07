@@ -6,6 +6,8 @@ from numerics import *
 from PIL import Image
 import time
 
+ERR = 1e-15
+
 # global parameters
 Gamma = 3.0
 sizefact = 5
@@ -154,8 +156,13 @@ def etch(profile):
         if (t % 50 == 0):
             # phivsx(profile, "phivsx%04d.png" % (t))
             # gxvsx(g, "gvsx%04d.png" % (t))
-            heatmap(profile, "silicon%04d.png" % (t))
+            heatmap(Layers[0], profile, "silicon%04d.png" % (t))
             frame = Image.open(f'silicon%04d.png' % (t))
+            frames.append(frame)
+
+        if (t == int(fulltime/dt) - 1):
+            heatmap(Layers[0], profile, "final_silicon.png")
+            frame = Image.open(f'final_silicon.png')
             frames.append(frame)
 
         # sophisticated etching for active set:
@@ -302,7 +309,7 @@ def fault(profile):
     x = np.interp(y, yp, xp)
     fault = 0
     for i in range(0, len(list_of_points)):
-        fault += abs((list_of_points[i][0] - x[i]) / list_of_points[i][0])
+        fault += abs((list_of_points[i][0] - x[i]) / (list_of_points[i][0]+ERR))
     # fault_list.append(fault)
     # if (len(fault_list) > 1):
     #     if (fault_list[-1] < best_fault):
@@ -321,6 +328,6 @@ program_start = time.time()
 final_silicon = etch(material)
 
 print("\n", '================= FINISH =================', "\n")
-heatmap(final_silicon, "final_silicon.png")
-fault(final_silicon)
+# heatmap(final_silicon, "final_silicon.png")
+# fault(final_silicon)
 print("Total work: %s seconds" % (time.time() - program_start))

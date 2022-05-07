@@ -79,12 +79,20 @@ def gxvsx(g, fname="phivsx.png", k0=2):
 #    plt.show()
 
 
-def heatmap(profile, fname="plot.png"):
+def heatmap(L0, profile, fname="plot.png"):
+    L0_x = []
+    L0_y = []
+    for element in L0:
+        L0_x.append(element[1])
+        L0_y.append(element[0])
+
     fig, ax = plt.subplots()
 
     bounds = np.array([-40, -20, -10.0, -5, -2.0, -0.5, 0.5, 2.0, 5, 10.0, 20, 40])
     nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
     im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
+
+    ax.plot(L0_x, L0_y, 'go')
 
     # Add a scale bar
 

@@ -124,7 +124,7 @@ def neighbor_dots(i, j):
 
 def status_refresh(profile, i, j, k, Status):
     for l in [-3, -2, -1, 1, 2, 3]:
-        if(profile[i][j] > (-0.5 + k + l) and profile[i][j] <= (0.5 + k + l)):
+        if(profile[i][j] > (-0.5 + k + l)/sizefact and profile[i][j] <= (0.5 + k + l)/sizefact):
             Status[l].append([[i, j], k])
 
 def etch(profile):
@@ -162,12 +162,10 @@ def etch(profile):
         for k in [-1, 0, 1]:
             for [i, j] in Layers[k]:
                 V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
-                H0 = norm(V * norm(g[i][j]))
-                # H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
+                # H0 = norm(V * norm(g[i][j]))
+                H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
                 alphavec = alpha(g, V, i, j)
-                visc = - Gamma * (
-                            alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1) / 2.0) + alphavec[1] * (
-                            dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
+                visc = - Gamma * (alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1) / 2.0) + alphavec[1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
                 d_phi = - max(0, H0 + visc) * dt
                 profile[i][j] = profile[i][j] + d_phi
                 status_refresh(profile, i, j, k, Status)

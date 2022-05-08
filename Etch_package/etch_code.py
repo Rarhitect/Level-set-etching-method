@@ -138,7 +138,7 @@ def etch(profile):
     Layers = putting_layers(profile)
     keys = [key for key in Layers]
 
-    dt = 0.05  # time step in seconds
+    dt = 0.01  # time step in seconds
     fulltime = 30.0  # 30 sec
 
     frames = []

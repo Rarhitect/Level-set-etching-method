@@ -79,7 +79,6 @@ def gen_edges():
 
     return ret
 
-
 def gen_edges_circle(rad=10.0):
     ret = []
     for j in range(int((50 - rad) * sizefact), 50 * sizefact + 1):
@@ -94,10 +93,8 @@ def gen_edges_circle(rad=10.0):
 
     return ret
 
-
 # edge=gen_edges_circle(30.0)
 edge = gen_edges()
-
 
 # print(edge)
 
@@ -138,7 +135,7 @@ def etch(profile):
     Layers = putting_layers(profile)
     keys = [key for key in Layers]
 
-    dt = 0.01  # time step in seconds
+    dt = 0.05  # time step in seconds
     fulltime = 30.0  # 30 sec
 
     frames = []
@@ -329,5 +326,5 @@ final_silicon = etch(material)
 
 print("\n", '================= FINISH =================', "\n")
 # heatmap(final_silicon, "final_silicon.png")
-# fault(final_silicon)
+fault(final_silicon)
 print("Total work: %s seconds" % (time.time() - program_start))

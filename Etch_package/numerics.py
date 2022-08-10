@@ -3,7 +3,7 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 5
+sizefact = 4
 size = sizefact * 50
 
 def numerics_set_sizefact(sfact,s):
@@ -135,7 +135,7 @@ def gradient(profile):
 def norm(vector):
     return np.sqrt(vector[0] * vector[0] + vector[1] * vector[1])
 
-Vx = 12.0  # nm/min
+Vx = 24.0  # nm/min
 Vy = 30.0  # nm/min
 Vxy = 0.5  # nm/min
 

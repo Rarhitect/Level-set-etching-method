@@ -9,7 +9,7 @@ import time
 ERR = 1e-15
 
 # global parameters
-Gamma = 0.2
+Gamma = 3
 sizefact = 5
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
@@ -154,6 +154,7 @@ def etch(profile):
 
         g = gradient(profile)
 
+
         if (ic % 25 == 0):
             # phivsx(profile, "phivsx%04d.png" % (t))
             # gxvsx(g, "gvsx%04d.png" % (t))
@@ -170,7 +171,7 @@ def etch(profile):
             V_in_zero.append([[i, j], V])
             alphavec = alpha(g, V, i, j)
             a_in_zero.append([[i, j], alphavec])
-            dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact))
+            dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
         dt = min(dtime)
         print("dt now is ", dt, "sec")
 

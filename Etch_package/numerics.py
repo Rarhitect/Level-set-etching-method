@@ -113,21 +113,18 @@ def gradient(profile):
             #limit gradient
             g[i][j][0] = min( max( g[i][j][0], -0.25/h ) , 0.25/h)
             g[i][j][1] = min( max( g[i][j][1], -0.25/h ) , 0.25/h)
+            g[i][j] = g[i][j] / (norm(g[i][j]) + ERR)
 
     # fixed gradient at the border, rather than zero gradient
     for i in range(0, size):
-        g[i][0][0] = g[i][1][0]
-#        g[i][0][1] = 0
-        g[i][size - 1][0] = g[i][size - 2][0]
-#        if(i==2):
-#            print ("phi[-3]=%f dphi[-3]=%f dx[-3]=%f g[-3]=%f"%(profile[i][size-3],profile[i][size-3]-profile[i][size-4],1*sizefact,g[i][size-3][0]))
-#            print ("phi[-2]=%f dphi[-2]=%f dx[-2]=%f g[-2]=%f"%(profile[i][size-2],profile[i][size-2]-profile[i][size-3],1*sizefact,g[i][size-2][0]))
-#            print ("phi[-1]=%f dphi[-1]=%f dx[-1]=%f g[-1]=%f"%(profile[i][size-1],profile[i][size-1]-profile[i][size-2],1*sizefact,g[i][size-1][0]))
-#        g[i][size - 1][1] = 0
-        g[0][i][1] = g[1][i][1]
-#        g[0][i][0] = 0
-        g[size - 1][i][1] = g[size - 2][i][1]
-#        g[size - 1][i][0] = 0
+        # g[i][0][0] = g[i][1][0]
+        g[i][0][1] = 0
+        # g[i][size - 1][0] = g[i][size - 2][0]
+        g[i][size - 1][0] = 0
+        # g[0][i][1] = g[1][i][1]
+        g[0][i][0] = 0
+        # g[size - 1][i][1] = g[size - 2][i][1]
+        g[size - 1][i][0] = 0
 
     return g
 

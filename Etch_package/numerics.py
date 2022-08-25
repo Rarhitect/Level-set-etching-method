@@ -3,7 +3,7 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 4
+sizefact = 5
 size = sizefact * 50
 
 def numerics_set_sizefact(sfact,s):
@@ -12,13 +12,13 @@ def numerics_set_sizefact(sfact,s):
     size=s
 
 
-def sdf(i, j, edge):
+def sdf(i, j, edge): # signed-distance function in nm scale
     global sizefact
 #    val = 50.0 * sizefact
     normals = []
     kmin=0
     minvec = [0.0, 0.0]
-    mindist = 50.0 * sizefact
+    mindist = 50.0 # * sizefact
     for k in range(len(edge)):
         vec = [edge[k][0] - i, edge[k][1] - j]
         dist = norm(vec) / sizefact
@@ -79,8 +79,8 @@ def fulljdiff(profile, i, j, h):
     return (dleft(profile, i, j, h) + dright(profile, i, j, h)) / 2.0
 
 
-def gradient(profile):
-    h = 1
+def gradient(profile): # derivative in units nm over nm
+    h = 1.0/sizefact
     g = [[[0, 0]] * size for i in range(size)]
     for i in range(0, size):
         for j in range(0, size):
@@ -111,20 +111,21 @@ def gradient(profile):
             ]
 
             #limit gradient
-            g[i][j][0] = min( max( g[i][j][0], -0.25/h ) , 0.25/h)
-            g[i][j][1] = min( max( g[i][j][1], -0.25/h ) , 0.25/h)
+            # g[i][j][0] = min( max(g[i][j][0], -0.25/h), 0.25/h)
+            # g[i][j][1] = min( max(g[i][j][1], -0.25/h), 0.25/h)
+
             g[i][j] = g[i][j] / (norm(g[i][j]) + ERR)
 
     # fixed gradient at the border, rather than zero gradient
     for i in range(0, size):
         # g[i][0][0] = g[i][1][0]
-        g[i][0][1] = 0
+        g[i][0][0] = 0
         # g[i][size - 1][0] = g[i][size - 2][0]
         g[i][size - 1][0] = 0
         # g[0][i][1] = g[1][i][1]
-        g[0][i][0] = 0
+        g[0][i][1] = 0
         # g[size - 1][i][1] = g[size - 2][i][1]
-        g[size - 1][i][0] = 0
+        g[size - 1][i][1] = 0
 
     return g
 
@@ -141,11 +142,11 @@ def etch_rate(x, y):
     #    return rate_vector
     if (x == 0 and y == 0):
         return [0, 0]
-    rate_vector = [x, y] / np.sqrt(x * x + y * y) * sizefact / 60.0
+    rate_vector = [x, y] / np.sqrt(x * x + y * y) / 60.0
     if (x == 0):
-        return rate_vector * Vy  # nm/min
+        return rate_vector * Vy  # nm/s
     elif (y == 0):
-        return rate_vector * Vx  # nm/min
+        return rate_vector * Vx  # nm/s
     elif (abs(x / y) > 1):
         return rate_vector * ((abs(x) - abs(y)) / abs(x) * Vy + abs(y) / abs(x) * Vxy)
     else:
@@ -167,27 +168,11 @@ def normal_phi(gradient, i, j):  # нормаль к поверхности в �
         return [gradient[i][j][0] / norm(gradient[i][j]), -gradient[i][j][1] / norm(gradient[i][j])]
 
 
-def alpha_local(profile, gradient, etch_rate, i, j, etch_rate_func):
-
-    alpha_array = [0, 0]
-    if(abs(profile[i][j])>=2.0):
-        return alpha_array
-
-    stencil = [ [i,j], [min(i+1,size-1),j], [max(0,i-1),j], [i,max(0,j-1)], [i,min(j+1,size-1)]]
-
-    for st in stencil:
-        alphavec = alpha(gradient,etch_rate,st[0],st[1],etch_rate_func)
-        alpha_array[0] = max(alpha_array[0],alphavec[0])
-        alpha_array[1] = max(alpha_array[1],alphavec[1])
-
-    return alpha_array
-
-
 def alpha(gradient, etch_rate, i, j):
 
     alpha_array = [0, 0]
 
-    normal = normal_phi(gradient, i, j)
+    normal = gradient[i][j]
     grad = gradient[i][j]
     dVdnx = dV_dnx(normal[0], normal[1])
     dVdny = dV_dny(normal[0], normal[1])
@@ -208,6 +193,18 @@ def alpha(gradient, etch_rate, i, j):
 
     return alpha_array
 
+def alpha_elementary(gradient, etch_rate, i, j):
+
+    alpha_array = [0, 0]
+
+    normal = gradient[i][j]
+
+    alpha_array[0] = norm(etch_rate * normal[0])
+
+    alpha_array[1] = norm(etch_rate * normal[1])
+
+    return alpha_array
+
 def distance(i, j, edge):
     #increment()
     #print("ENTER DISTANCE: %d times" % (COUNT)) # 45000 раз
@@ -216,40 +213,3 @@ def distance(i, j, edge):
         array_of_distances[k] = np.sqrt(
             (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
     return array_of_distances
-
-def V_N(etch_rate, normal): # Возвращает проекцию веткора скорости на номральное направление
-    return np.dot(etch_rate, normal) / np.linalg.norm(normal)
-def H_1(etch_rate, normal, gradient): # Считает частную рпоизводную Н по phi_x в точке
-    return V_N(etch_rate, normal) * gradient[0] / norm(gradient)
-def H_2(etch_rate, normal, gradient): # Считает частную рпоизводную Н по phi_y в точке
-    return V_N(etch_rate, normal) * gradient[1] / norm(gradient)
-
-def alpha_with_H(gradient, etch_rate, i, j):
-    alpha_array = [0, 0]
-
-    normal = normal_phi(gradient, i, j)
-    grad = gradient[i][j]
-
-    alpha_array[0] = abs(H_1(etch_rate, normal, grad))
-
-    alpha_array[1] = abs(H_2(etch_rate, normal, grad))
-
-    return alpha_array
-
-def viscosity_coeffs(V, gradient, i, j):
-    alpha = [0, 0]
-
-    normal = normal_phi(gradient, i, j)
-    g = gradient[i][j]
-    nabla_phi_square = norm(g)**2
-    phi_x = g[0]
-    phi_y = g[1]
-    phi_x_square = g[0]**2
-    phi_y_square = g[1]**2
-    V_x = dV_dnx(normal[0], normal[1])
-    V_y = dV_dny(normal[0], normal[1])
-
-    alpha[0] = norm(V_x * phi_y_square / nabla_phi_square - V_y * phi_y * phi_x / nabla_phi_square + V * normal[0])
-    alpha[1] = norm(V_y * phi_x_square / nabla_phi_square - V_x * phi_x * phi_y / nabla_phi_square + V * normal[1])
-
-    return alpha

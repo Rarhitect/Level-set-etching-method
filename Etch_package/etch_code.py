@@ -60,15 +60,6 @@ def gen_edges():
         n = n + max(0, int(np.sign(abs(xi / sizefact - prfl[n][0]) - abs(prfl[nnext][0] - prfl[n][0]) + 1e-15)))
         nnext = min(n + 1, len(prfl) - 1)
         etap = eta
-        # print("y(n), y(k), slope(xn,xi,xn+1), y(n+1): %g, %g, %g(%g,%g,%g), %g "%(
-        #     prfl[n][1],
-        #     ( prfl[n][1] + ( prfl[nnext][1]-prfl[n][1])*abs(xi/sizefact-prfl[n][0])*
-        #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
-        #     ( abs(xi/sizefact-prfl[n][0])*
-        #                       max(0, 1.0/abs(prfl[nnext][0]-prfl[n][0]-1e-15) ) ),
-        #     prfl[n][0], xi/sizefact, prfl[nnext][0],
-        #
-        #     prfl[nnext][1]))
 
         eta = math.floor(sizefact * abs(
             prfl[n][1] + (prfl[nnext][1] - prfl[n][1]) * (xi / sizefact - prfl[n][0]) * max(0, 1.0 / (prfl[nnext][0] - prfl[n][0] - 1e-15))))
@@ -102,6 +93,7 @@ def initialize(profile):
     for i in range(0, size):
         for j in range(0, size):
             profile[i][j] = sdf(i, j, edge)
+            # profile[i][j] = (i - 50)/sizefact
 
 def putting_layers(profile):
     Layers = dict()
@@ -130,7 +122,6 @@ def etch(profile):
     start = time.time()
     initialize(profile)
 
-
     Status = dict()
     Layers = putting_layers(profile)
     keys = [key for key in Layers]
@@ -153,7 +144,7 @@ def etch(profile):
             Status[k] = []
 
         g = gradient(profile)
-
+        profile_next = profile.copy()
 
         if (ic % 25 == 0):
             # phivsx(profile, "phivsx%04d.png" % (t))
@@ -170,12 +161,13 @@ def etch(profile):
             V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
             V_in_zero.append([[i, j], V])
             alphavec = alpha(g, V, i, j)
+            # alphavec = alpha_elementary(g, V, i, j)
             a_in_zero.append([[i, j], alphavec])
             dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
         dt = min(dtime)
         print("dt now is ", dt, "sec")
 
-        for k in [-1, 0, 1]:
+        for k in [1, 0, -1]:
             for [i, j] in Layers[k]:
                 if (k == 0):
                     for element in V_in_zero:
@@ -186,24 +178,30 @@ def etch(profile):
                             alphavec = element[1]
                     H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
                     visc = - Gamma * (
-                                alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1) / 2.0) + alphavec[
-                            1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
+                                alphavec[0] * (dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0) / 2.0) + alphavec[
+                            1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
+                    # visc = 0
                     d_phi = - max(0, H0 + visc) * dt
-                    profile[i][j] = profile[i][j] + d_phi
+                    # print('visc = ', visc, ', dtop = ', dtop(profile, i, j, 1.0/sizefact), ', dbottom = ', dbottom(profile, i, j, 1.0/sizefact))
+                    # print(profile[i-1][j], profile[i][j], profile[i+1][j])
+                    profile_next[i][j] = profile[i][j] + d_phi
                     status_refresh(profile, i, j, k, Status)
                 else:
                     V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
                     alphavec = alpha(g, V, i, j)
+                    # alphavec = alpha_elementary(g, V, i, j)
                     H0 = ((V[0] * g[i][j][0] + V[1] * g[i][j][1]))
                     visc = - Gamma * (
-                                alphavec[0] * (dright(profile, i, j, 1) - dleft(profile, i, j, 1) / 2.0) + alphavec[
-                            1] * (dbottom(profile, i, j, 1) - dtop(profile, i, j, 1)) / 2.0)
+                                alphavec[0] * (dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0) / 2.0) + alphavec[
+                            1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
+                    # visc = 0
                     d_phi = - max(0, H0 + visc) * dt
-                    profile[i][j] = profile[i][j] + d_phi
+                    profile_next[i][j] = profile[i][j] + d_phi
                     status_refresh(profile, i, j, k, Status)
 
         V_in_zero.clear()
         a_in_zero.clear()
+        profile = profile_next.copy()
 
         # simple etching for not active set:
         for k in range(2, max(keys) + 1):

@@ -11,7 +11,6 @@ def numerics_set_sizefact(sfact,s):
     sizefact=sfact
     size=s
 
-
 def sdf(i, j, edge): # signed-distance function in nm scale
     global sizefact
 #    val = 50.0 * sizefact
@@ -53,22 +52,22 @@ def minsmooth(i, j, edge):
 
 def dleft(profile, i, j, h):
     jnb = max(0, j - 1)
-    return (profile[i][j] - profile[i][jnb]) / h
+    return (profile[i][jnb+1] - profile[i][jnb]) / h
 
 
 def dright(profile, i, j, h):
     jnb = min(size - 1, j + 1)
-    return (profile[i][jnb] - profile[i][j]) / h
+    return (profile[i][jnb] - profile[i][jnb-1]) / h
 
 
 def dtop(profile, i, j, h):
     inb = max(0, i - 1)
-    return (profile[i][j] - profile[inb][j]) / h
+    return (profile[inb+1][j] - profile[inb][j]) / h
 
 
 def dbottom(profile, i, j, h):
     inb = min(size - 1, i + 1)
-    return (profile[inb][j] - profile[i][j]) / h
+    return (profile[inb][j] - profile[inb-1][j]) / h
 
 
 def fullidiff(profile, i, j, h):
@@ -92,40 +91,23 @@ def gradient(profile): # derivative in units nm over nm
             dery =  fullidiff(profile, i, j, h) # 1.0 / 2.0 *
             derx =  fulljdiff(profile, i, j, h) # 1.0 / 2.0 *
 
-            #deruy = 1.0 / 8.0 * fullidiff(profile, up, j, h)
-            #derdy = 1.0 / 8.0 * fullidiff(profile, down, j, h)
-            #derly = 1.0 / 8.0 * fullidiff(profile, i, left, h)
-            #derry = 1.0 / 8.0 * fullidiff(profile, i, right, h)
-
-            #derux = 1.0 / 8.0 * fulljdiff(profile, up, j, h)
-            #derdx = 1.0 / 8.0 * fulljdiff(profile, down, j, h)
-            #derlx = 1.0 / 8.0 * fulljdiff(profile, i, left, h)
-            #derrx = 1.0 / 8.0 * fulljdiff(profile, i, right, h)
-
-           # if(i==2):
-           #     if(j==size-3 or j==size-2):
-           #         print("j=%d: derx: %f; derux: %f; derdx: %f; derlx: %f; derrx: %f"%(j, derx , derux , derdx , derlx , derrx))
             g[i][j] = [
-                derx, #+ derux + derdx + derlx + derrx,
-                dery #+ deruy + derdy + derly + derry
+                derx,
+                dery
             ]
-
-            #limit gradient
-            # g[i][j][0] = min( max(g[i][j][0], -0.25/h), 0.25/h)
-            # g[i][j][1] = min( max(g[i][j][1], -0.25/h), 0.25/h)
 
             g[i][j] = g[i][j] / (norm(g[i][j]) + ERR)
 
     # fixed gradient at the border, rather than zero gradient
-    for i in range(0, size):
-        # g[i][0][0] = g[i][1][0]
-        g[i][0][0] = 0
-        # g[i][size - 1][0] = g[i][size - 2][0]
-        g[i][size - 1][0] = 0
-        # g[0][i][1] = g[1][i][1]
-        g[0][i][1] = 0
-        # g[size - 1][i][1] = g[size - 2][i][1]
-        g[size - 1][i][1] = 0
+    # for i in range(0, size):
+    #     # g[i][0][0] = g[i][1][0]
+    #     g[i][0][0] = 0
+    #     # g[i][size - 1][0] = g[i][size - 2][0]
+    #     g[i][size - 1][0] = 0
+    #     # g[0][i][1] = g[1][i][1]
+    #     g[0][i][1] = 0
+    #     # g[size - 1][i][1] = g[size - 2][i][1]
+    #     g[size - 1][i][1] = 0
 
     return g
 
@@ -206,8 +188,6 @@ def alpha_elementary(gradient, etch_rate, i, j):
     return alpha_array
 
 def distance(i, j, edge):
-    #increment()
-    #print("ENTER DISTANCE: %d times" % (COUNT)) # 45000 раз
     array_of_distances = [0 for ii in range(len(edge))]
     for k in range(len(edge)):
         array_of_distances[k] = np.sqrt(

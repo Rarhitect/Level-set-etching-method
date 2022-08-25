@@ -1,5 +1,7 @@
 import numpy as np
+import copy
 import math
+import json
 import csv
 from plotting import *
 from numerics import *
@@ -89,11 +91,29 @@ edge = gen_edges()
 
 # print(edge)
 
+# def initialize(profile):
+#     for i in range(0, size):
+#         for j in range(0, size):
+#             profile[i][j] = sdf(i, j, edge)
+#             # profile[i][j] = (i - 50)/sizefact
+
 def initialize(profile):
-    for i in range(0, size):
-        for j in range(0, size):
-            profile[i][j] = sdf(i, j, edge)
-            # profile[i][j] = (i - 50)/sizefact
+    try:
+        with open("ini_profile.json","r") as openfile:
+            profile_j = json.load(openfile)
+            for i in range(0, size):
+                for j in range(0, size):
+                    profile[i][j] = profile_j[i][j]
+            # profile = copy.deepcopy(profile_j)
+    except:
+        for i in range(0, size):
+            for j in range(0, size):
+                profile[i][j] = sdf(i, j, edge)
+                # profile[i][j] = (200 - (i+j))/sizefact
+                # profile[i][j] = (i - 50)/sizefact
+
+        with open("ini_profile.json","w") as outfile:
+            json.dump(profile,outfile)
 
 def putting_layers(profile):
     Layers = dict()
@@ -144,7 +164,7 @@ def etch(profile):
             Status[k] = []
 
         g = gradient(profile)
-        profile_next = profile.copy()
+        profile_next = copy.deepcopy(profile)
 
         if (ic % 25 == 0):
             # phivsx(profile, "phivsx%04d.png" % (t))
@@ -185,7 +205,7 @@ def etch(profile):
                     # print('visc = ', visc, ', dtop = ', dtop(profile, i, j, 1.0/sizefact), ', dbottom = ', dbottom(profile, i, j, 1.0/sizefact))
                     # print(profile[i-1][j], profile[i][j], profile[i+1][j])
                     profile_next[i][j] = profile[i][j] + d_phi
-                    status_refresh(profile, i, j, k, Status)
+                    status_refresh(profile_next, i, j, k, Status)
                 else:
                     V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
                     alphavec = alpha(g, V, i, j)
@@ -197,11 +217,11 @@ def etch(profile):
                     # visc = 0
                     d_phi = - max(0, H0 + visc) * dt
                     profile_next[i][j] = profile[i][j] + d_phi
-                    status_refresh(profile, i, j, k, Status)
+                    status_refresh(profile_next, i, j, k, Status)
 
         V_in_zero.clear()
         a_in_zero.clear()
-        profile = profile_next.copy()
+        profile = copy.deepcopy(profile_next)
 
         # simple etching for not active set:
         for k in range(2, max(keys) + 1):

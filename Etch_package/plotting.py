@@ -3,8 +3,8 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as colors
 from matplotlib import cm  # This allows different color schemes
 
-sizefact=0
-size=0
+sizefact=2
+size=50
 
 def plotting_set_sizefact(sfact,s):
     global sizefact,size

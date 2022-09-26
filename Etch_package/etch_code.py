@@ -15,7 +15,7 @@ ERR = 1e-15
 
 # global parameters
 Gamma = 3
-sizefact = 5
+sizefact = 2
 size = sizefact * 50
 material = [[1] * size for i in range(size)]
 
@@ -141,7 +141,8 @@ def status_refresh(profile, i, j, k, Status):
         if(profile[i][j] > (-0.5 + k + l)/sizefact and profile[i][j] <= (0.5 + k + l)/sizefact):
             Status[l].append([[i, j], k])
 
-def fault(final_layer):
+def fault(layer):
+    error = 0.0
     xp = []
     yp = []
     with open('final_profile.csv') as csvfile:
@@ -150,17 +151,32 @@ def fault(final_layer):
             xp.append(float(row[0]) * sizefact)
             yp.append(-float(row[1]) * sizefact)
     num_of_points = len(xp)
-    error = 0.0
-    sorted_layer = sorted(final_layer, key = itemgetter(0))
+    sorted_layer = sorted(layer, key=itemgetter(0))
+    res_list = []
+    layer_yp = []
     for element in sorted_layer:
-     if (element[0] not in yp):
-      x = np.interp(element[0], yp, xp)
-      num_of_points += 1
-      error += abs(element[1] - x) / x
-     else:
-      for k in range(len(yp)):
-       if (sorted_layer[k][0] == yp[k]):
-        error += abs(sorted_layer[k][1] - xp[k]) / xp[k]
+        if element[0] in yp:
+            layer_yp.append(element)
+    # print(layer_yp)
+    for k in range(len(sorted_layer)):
+        if sorted_layer[k][0] not in res_list:
+            if sorted_layer[k][0] not in yp:
+                x = np.interp(sorted_layer[k][0], yp, xp)
+                num_of_points += 1
+                w = k
+                delta = []
+                while (sorted_layer[w][0] == sorted_layer[k][0]):
+                    delta.append(abs(x - sorted_layer[w][1]))
+                    if (w != (len(sorted_layer) - 1)):
+                        w += 1
+                    else:
+                        break
+                error += min(delta / x)
+            else:
+                for k in range(len(layer_yp)):
+                    error += abs(layer_yp[k][1] - xp[k]) / xp[k]
+            res_list.append(sorted_layer[k][0])
+    # print(res_list)
     return error / num_of_points
 
 def etch(profile):
@@ -352,7 +368,7 @@ def etch(profile):
         heatmap(Layers[0], profile, "final_silicon.png")
         frame = Image.open(f'final_silicon.png')
         frames.append(frame)
-        print('Result error: ', fault(Layers[0]) * 100, '%')
+        print('Error =', fault(Layers[0]) * 100, '%')
 
     frames[0].save(
         'etch_evolution.gif',

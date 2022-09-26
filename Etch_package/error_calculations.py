@@ -1,11 +1,7 @@
 import numpy as np
-import copy
-import math
-import json
 import csv
 from plotting import *
 from numerics import *
-from PIL import Image
 from operator import itemgetter
 
 final_layer = [[12, 64], [26, 49], [25, 50], [11, 65], [10, 66], [24, 51], [37, 37], [9, 67], [23, 52],
@@ -41,7 +37,7 @@ final_layer = [[12, 64], [26, 49], [25, 50], [11, 65], [10, 66], [24, 51], [37, 
                [225, 212], [228, 224], [229, 229], [226, 215], [227, 219], [228, 223], [229, 228], [230, 235],
                [230, 234]]
 
-def fault(layer):
+def fault_one(layer):
     xp = []
     yp = []
     with open('final_profile.csv') as csvfile:
@@ -51,7 +47,7 @@ def fault(layer):
             yp.append(-float(row[1]) * sizefact)
     num_of_points = len(xp)
     error = 0.0
-    sorted_layer = sorted(final_layer, key = itemgetter(0))
+    sorted_layer = sorted(layer, key=itemgetter(0))
     for element in sorted_layer:
         if (element[0] not in yp):
             x = np.interp(element[0], yp, xp)
@@ -59,8 +55,48 @@ def fault(layer):
             error += abs(element[1] - x) / x
         else:
             for k in range(len(yp)):
-                if (sorted_layer[k][0] == yp[k]):
-                    error += abs(sorted_layer[k][1] - xp[k]) / xp[k]
+                if (element[0] == yp[k]):
+                    error += abs(element[1] - xp[k]) / xp[k]
+                    break
+
     return error / num_of_points
 
-print('Error: ', fault(final_layer) * 100, '%')
+def fault_two(layer):
+    error = 0.0
+    xp = []
+    yp = []
+    with open('final_profile.csv') as csvfile:
+        final_profile_reader = csv.reader(csvfile)
+        for row in final_profile_reader:
+            xp.append(float(row[0]) * sizefact)
+            yp.append(-float(row[1]) * sizefact)
+    num_of_points = len(xp)
+    sorted_layer = sorted(layer, key=itemgetter(0))
+    res_list = []
+    layer_yp = []
+    for element in sorted_layer:
+        if element[0] in yp:
+            layer_yp.append(element)
+    # print(layer_yp)
+    for k in range(len(sorted_layer)):
+        if sorted_layer[k][0] not in res_list:
+            if sorted_layer[k][0] not in yp:
+                x = np.interp(sorted_layer[k][0], yp, xp)
+                num_of_points += 1
+                w = k
+                delta = []
+                while (sorted_layer[w][0] == sorted_layer[k][0]):
+                    delta.append(abs(x - sorted_layer[w][1]))
+                    if (w != (len(sorted_layer) - 1)):
+                        w += 1
+                    else:
+                        break
+                error += min(delta / x)
+            else:
+                for k in range(len(layer_yp)):
+                    error += abs(layer_yp[k][1] - xp[k]) / xp[k]
+            res_list.append(sorted_layer[k][0])
+    # print(res_list)
+    return error / num_of_points
+
+print('\nError =', fault_two(final_layer) * 100, '%')

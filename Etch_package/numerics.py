@@ -1,6 +1,6 @@
 import numpy as np
 
-sizefact = 5
+sizefact = 2
 
 ERR = 1e-15
 delta_N = 1e-6

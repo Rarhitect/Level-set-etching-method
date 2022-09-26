@@ -1,9 +1,10 @@
 import numpy as np
 
+sizefact = 5
+
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 5
 size = sizefact * 50
 
 def numerics_set_sizefact(sfact,s):

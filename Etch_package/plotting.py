@@ -92,7 +92,7 @@ def heatmap(L0, profile, fname="plot.png"):
     nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
     im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
 
-    ax.plot(L0_x, L0_y, 'go')
+    ax.plot(L0_x, L0_y, 'wo')
 
     # Add a scale bar
 

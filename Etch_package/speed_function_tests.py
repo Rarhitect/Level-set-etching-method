@@ -9,7 +9,7 @@ def v_1(x, y):
     return v(x, y, 30, 0.5)
 
 def v_2(x, y):
-    return v(x, y, 24, 0.5)
+    return v(x, y, 12, 0.5)
 
 # Data for plotting
 t1 = np.arange(0.0, np.pi/4, 0.01)

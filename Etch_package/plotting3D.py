@@ -58,5 +58,8 @@ def heatmap(profile, fname="plot.png"):
                     y.append(i)
                     z.append(k)
     ax.scatter(x, y, z, s = 3, color = 'red')
+    ax.set_xlim(0,50)
+    ax.set_ylim(0,50)
+    ax.set_zlim(0,50)
     plt.savefig(fname)
     plt.show()

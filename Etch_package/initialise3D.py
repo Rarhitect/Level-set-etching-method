@@ -13,7 +13,7 @@ from operator import itemgetter
 ERR = 1e-15
 sizefact = 1
 size = sizefact * 50
-pase = 10
+pase = 3
 
 def gen_edges():
     prfl = []
@@ -25,28 +25,52 @@ def gen_edges():
             xp.append(float(row[0]))
             yp.append(float(row[1]))
     for k in range(len(xp)):
-        prfl.append([xp[k], yp[k]])
+        prfl.append([xp[k]*sizefact, -yp[k]*sizefact]) #prfl points are in cell units
 
-    n = 0
-    xi = round(sizefact * prfl[0][0])
-    eta = 0
-    ret = []
+    #prfl is a set of points, we connect them by line segments, and find cells overlaping with the segments 
 
-    while (n + 1) < len(prfl):
-        nnext = min(n + 1, len(prfl) - 1)
-        n += max(0, int(np.sign(abs(xi / sizefact - prfl[n][0]) - abs(prfl[nnext][0] - prfl[n][0]) + ERR)))
-        nnext = min(n + 1, len(prfl) - 1)
-        etap = eta
+    ret=[]
 
-        eta = math.floor(sizefact * abs(
-            prfl[n][1] + (prfl[nnext][1] - prfl[n][1]) * (xi / sizefact - prfl[n][0]) *
-            max(0, 1.0 / (prfl[nnext][0] - prfl[n][0] + ERR))))
-        for i in range(etap, eta + 1):
-            ret.append([i, xi])
-        xi = xi + int(np.sign(prfl[nnext][0] - prfl[n][0]))
+    #iterate over segments, number of segments is number of points - 1
+    for n in range(len(prfl)-1):
+        #segment start and segment end in cell units
+        xstart = prfl[n][0]
+        ystart = prfl[n][1]
+
+        xend = prfl[n+1][0]
+        yend = prfl[n+1][1]
+
+        #print("segment %d from (%f %f) to (%f %f)"%(n,xstart,ystart,xend,yend))
+
+        #segment equation is y = alpha * x + beta
+        alpha = (yend-ystart)/(xend-xstart+ERR)
+        beta = ystart - alpha * xstart
+        
+        #length of the segment in cell units
+        dS = np.sqrt( (xend-xstart)**2 + (yend-ystart)**2 )
+
+        #traverse the segment from 0 to dS with a step equal to one cell size
+        s=0
+        delta_s = 1.0
+        sign_dx = np.sign(xend-xstart)
+        #sign_dy = np.sign(yend-ystart)
+        x=xstart
+        y=ystart
+        while (s<dS) :
+            s += delta_s
+            #print("adding (%f %f) to ret"%(round(y),round(x)))
+            ret.append([round(y),round(x)])
+            x = x + sign_dx*delta_s/np.sqrt(alpha**2 + 1)
+            y = y + sign_dx*alpha*delta_s/np.sqrt(alpha**2 + 1)
+
+    #
+
+    #print(ret)
+    #heatmap_l(ret,[[[1] for i in range(size)] for j in range(size)])
+    #print("heatmap updated")
 
     ret_dimensional = []
-    for k in range(size):
+    for k in range(len(ret)):
         for j in range(size):
             ret_dimensional.append([ret[k][0], ret[k][1], j])
 
@@ -80,14 +104,15 @@ def sdf(i, j, k, edge): # signed-distance function in nm scale
         if (edge_2d[i] == [edge[wmin][0], edge[wmin][1]]):
             index = i
 
-    delta_p = min(pase, len(edge_2d) - 1 - index)
+    delta_p = min(pase, len(edge_2d) - index - 1)
     delta_m = min(pase, index)
 
     x0 = edge[wmin][0]
     y0 = edge[wmin][1]
     z0 = edge[wmin][2]
 
-    delta_z = min(pase, size - 1 - z0) + min(pase, z0)
+#    delta_z = min(pase, size - 1 - z0) + min(pase, z0)
+    delta_z = pase*(2*np.heaviside(size - z0 - pase, 0) - 1)
 
     x1 = edge_2d[index + delta_p][0] - edge_2d[index - delta_m][0]
     y1 = edge_2d[index + delta_p][1] - edge_2d[index - delta_m][1]
@@ -95,7 +120,11 @@ def sdf(i, j, k, edge): # signed-distance function in nm scale
 
     x2 = x0
     y2 = y0
-    z2 = delta_z
+    z2 = z0 + delta_z
+
+    #if(i==2):
+    #    print("(x0 y0 z0)=(%f %f %f); (x1 y1 z1)=(%f %f %f); (x2 y2 z2)=(%f %f %f); (delta_p delta_m delta_z)=(%d %d %d)"%
+    #            (x0,y0,z0,x1,y1,z1,x2,y2,z2,delta_p,delta_m,delta_z))
 
     A = (y1 - y0) * (z2 - z0) - (z1 - z0) * (y2 - y0)
     B = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0)
@@ -104,6 +133,9 @@ def sdf(i, j, k, edge): # signed-distance function in nm scale
     knormal = [A, B, C]
 
     sign = np.sign(minvec[0]*knormal[0] + minvec[1]*knormal[1] + minvec[2]*knormal[2])
+
+    #if(i==2):
+    #    print("(i j k)=(%d %d %d); knormal=(%f %f %f); minvec=(%f %f %f); sign=%f; mindist=%f "%(i,j,k,knormal[0],knormal[1],knormal[2],minvec[0],minvec[1],minvec[2],sign,mindist))
 
     return mindist * sign
 

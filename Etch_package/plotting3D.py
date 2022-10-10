@@ -1,5 +1,5 @@
 import matplotlib.pyplot as plt
-from mpl_toolkits import mplot3d
+from mpl_toolkits.mplot3d import Axes3D
 import matplotlib.colors as colors
 import numpy as np
 
@@ -57,9 +57,30 @@ def heatmap(profile, fname="plot.png"):
                     x.append(j)
                     y.append(i)
                     z.append(k)
-    ax.scatter(x, y, z, s = 3, color = 'red')
-    ax.set_xlim(0,50)
-    ax.set_ylim(0,50)
-    ax.set_zlim(0,50)
+    ax.scatter(x, y, z, s = 3, color = 'blue')
+    ax.set_xlim(0, 50)
+    ax.set_ylim(0, 50)
+    ax.set_zlim(0, 50)
     plt.savefig(fname)
     plt.show()
+
+def heatmap_pts(profile, fname="plot.png"):
+    x = []
+    y = []
+    z = []
+    fig = plt.figure()
+    ax = plt.axes(projection='3d')
+    ax.set_title('3D profile')
+    for i in range(len(profile)):
+        x.append(profile[i][1])
+        y.append(profile[i][0])
+        z.append(profile[i][2])
+    ax.scatter(x, y, z, s=3, color='blue')
+    ax.set_xlim(0, 50)
+    ax.set_ylim(0, 50)
+    ax.set_zlim(0, 50)
+    ax.set_xlabel('X Label')
+    ax.set_ylabel('Y Label')
+    ax.set_zlabel('Z Label')
+    plt.savefig(fname)
+    # plt.show()

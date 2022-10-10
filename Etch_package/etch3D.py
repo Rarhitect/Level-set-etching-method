@@ -19,6 +19,6 @@ material = [[[[1] for i in range(size)] for j in range(size)] for k in range(siz
 
 edge = gen_edges()
 #print(edge)
-# heatmap(edge, "edge.png")
 initialise(material, edge)
 heatmap(material, "initial_silicon.png")
+

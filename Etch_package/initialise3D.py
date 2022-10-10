@@ -44,7 +44,6 @@ def gen_edges():
 
         #segment equation is y = alpha * x + beta
         alpha = (yend-ystart)/(xend-xstart+ERR)
-        beta = ystart - alpha * xstart
         
         #length of the segment in cell units
         dS = np.sqrt( (xend-xstart)**2 + (yend-ystart)**2 )
@@ -76,40 +75,72 @@ def gen_edges():
 
     return ret_dimensional
 
+def distance_to_surface(i0, j0, k0, edge_2d):
+    def f(n, k):
+        return np.sqrt((edge_2d[n][0] - i0)**2 + (edge_2d[n][1] - j0)**2 + (k - k0)**2)
+    L = len(edge_2d) - 1
+    array_of_distances = []
+    for k in range(size):
+        n = 0
+        for it in range(10):
+            print("f' = ", ((f(min(n+1, L-1), k) - f(max(n - 1, 0), k)) / 2), "; f'' = ", ( (f(min(n+1, L-1), k) - 2*f(n, k) + f(max(n - 1, 0), k)) / 2 + ERR))
+            n = round(n - ((f(min(n+1, L-1), k) - f(max(n - 1, 0), k)) / 2) / ( (f(min(n+1, L-1), k) - 2*f(n, k) + f(max(n - 1, 0), k)) / 2 + ERR))
+            # n = round(n - f(n, k) / (f()))
+            print("n получиалсь ", n)
+        if (n < 0):
+            n = 0
+        if (n > L):
+            n = L
+        dist = f(n, k)
+        array_of_distances.append([dist, n, k])
+    print(array_of_distances)
+    array_of_distances = sorted(array_of_distances, key = itemgetter(0))
+    # print("Distance = ", dist, "; initial pt = [", i0, ',', j0, ',', k0, '] ; surface pt = [', edge_2d[n][0], ',', edge_2d[n][1], ',', k, ']')
+    # if (array_of_distances[0][0] <= 0.5 and array_of_distances[0][0] >= -0.5):
+    #     print("Distance = ", array_of_distances[0][0], "; initial pt = [", i0, ',', j0, ',', k0, '] ; surface pt = [', edge_2d[array_of_distances[0][1]][0], ',',
+    #       edge_2d[array_of_distances[0][1]][0], ',', array_of_distances[0][2], ']')
+    return array_of_distances[0]
+
 def sdf(i, j, k, edge): # signed-distance function in nm scale
     global sizefact
-    wmin = 0
-    minvec = [0.0, 0.0, 0.0]
-    mindist = 50.0 # * sizefact
-    for w in range(len(edge)):
-        vec = [edge[w][0] - i, edge[w][1] - j, edge[w][2] - k]
-        dist = norm(vec) / sizefact
-        if (dist < mindist):
-            mindist = dist
-            wmin = w
-            minvec = vec
-        else:
-            continue
-        if (norm(vec) < 1e-5):
-            return 0.0
 
     edge_2d = []
-    z_min = edge[wmin][2]
-    for i in range(len(edge)):
-        if (edge[i][2] == z_min):
-            edge_2d.append([edge[i][0], edge[i][1]])
+    for c in range(len(edge)):
+        if (edge[c][2] == 0):
+            edge_2d.append([edge[c][0], edge[c][1]])
 
-    index = 0
-    for i in range(len(edge_2d)):
-        if (edge_2d[i] == [edge[wmin][0], edge[wmin][1]]):
-            index = i
+    information = distance_to_surface(i, j, k, edge_2d)
+    distance = information[0] / sizefact
+
+    # wmin = 0
+    # minvec = [0.0, 0.0, 0.0]
+    # mindist = 50.0 # * sizefact
+    # for w in range(len(edge)):
+    #     vec = [edge[w][0] - i, edge[w][1] - j, edge[w][2] - k]
+    #     dist = norm(vec) / sizefact
+    #     if (dist < mindist):
+    #         mindist = dist
+    #         wmin = w
+    #         minvec = vec
+    #     else:
+    #         continue
+    #     if (norm(vec) < 1e-5):
+    #         return 0.0
+    #
+    # edge_2d = []
+    # z_min = edge[wmin][2]
+    # for i in range(len(edge)):
+    #     if (edge[i][2] == z_min):
+    #         edge_2d.append([edge[i][0], edge[i][1]])
+
+    index = information[1]
 
     delta_p = min(pase, len(edge_2d) - index - 1)
     delta_m = min(pase, index)
 
-    x0 = edge[wmin][0]
-    y0 = edge[wmin][1]
-    z0 = edge[wmin][2]
+    x0 = edge_2d[information[1]][0]
+    y0 = edge_2d[information[1]][1]
+    z0 = information[2]
 
 #    delta_z = min(pase, size - 1 - z0) + min(pase, z0)
     delta_z = pase*(2*np.heaviside(size - z0 - pase, 0) - 1)
@@ -132,12 +163,14 @@ def sdf(i, j, k, edge): # signed-distance function in nm scale
 
     knormal = [A, B, C]
 
+    minvec = [x0 - i, y0 - j, z0 - k]
+
     sign = np.sign(minvec[0]*knormal[0] + minvec[1]*knormal[1] + minvec[2]*knormal[2])
 
     #if(i==2):
     #    print("(i j k)=(%d %d %d); knormal=(%f %f %f); minvec=(%f %f %f); sign=%f; mindist=%f "%(i,j,k,knormal[0],knormal[1],knormal[2],minvec[0],minvec[1],minvec[2],sign,mindist))
 
-    return mindist * sign
+    return distance * sign
 
 def initialise(profile, edge):
     try:

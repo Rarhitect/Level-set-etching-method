@@ -80,19 +80,31 @@ def distance_to_surface(i0, j0, k0, edge_2d):
         return np.sqrt((edge_2d[n][0] - i0)**2 + (edge_2d[n][1] - j0)**2 + (k - k0)**2)
     L = len(edge_2d) - 1
     array_of_distances = []
-    for k in range(size):
-        n = 0
-        for it in range(10):
-            print("f' = ", ((f(min(n+1, L-1), k) - f(max(n - 1, 0), k)) / 2), "; f'' = ", ( (f(min(n+1, L-1), k) - 2*f(n, k) + f(max(n - 1, 0), k)) / 2 + ERR))
-            n = round(n - ((f(min(n+1, L-1), k) - f(max(n - 1, 0), k)) / 2) / ( (f(min(n+1, L-1), k) - 2*f(n, k) + f(max(n - 1, 0), k)) / 2 + ERR))
-            # n = round(n - f(n, k) / (f()))
-            print("n получиалсь ", n)
+#    for k in range(size):
+    k=0
+    n = 0
+    dsmooth=8
+    for it in range(6):
+
+        fr =   f(  max( dsmooth*2    , min(n+dsmooth, L-1) ),  k)
+        fl =   f(  min( L-1-2*dsmooth, max(n-dsmooth, 0)   ),  k)
+        fmid = f(  min( L-1-dsmooth  , max(n,   dsmooth)   ),  k)
+
+        dn = 2*dsmooth
+
+        der1 = (fr - fl)/dn
+        der2 = (fr - 2*fmid + fl)/2/dn
+
+        print("k=",k,"f=",f(n,k),"fl=",fl,"fr=",fr,"fmid=",fmid,"der1=",der1,"der2=",der2,"L=",L)
+        n = round(n - der1/der2)
+        # n = round(n - f(n, k) / (f()))
+        print("n получиалсь ", n)
         if (n < 0):
             n = 0
         if (n > L):
             n = L
-        dist = f(n, k)
-        array_of_distances.append([dist, n, k])
+    dist = f(n, k)
+    array_of_distances.append([dist, n, k])
     print(array_of_distances)
     array_of_distances = sorted(array_of_distances, key = itemgetter(0))
     # print("Distance = ", dist, "; initial pt = [", i0, ',', j0, ',', k0, '] ; surface pt = [', edge_2d[n][0], ',', edge_2d[n][1], ',', k, ']')

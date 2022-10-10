@@ -83,4 +83,4 @@ def heatmap_pts(profile, fname="plot.png"):
     ax.set_ylabel('Y Label')
     ax.set_zlabel('Z Label')
     plt.savefig(fname)
-    # plt.show()
+    plt.show()

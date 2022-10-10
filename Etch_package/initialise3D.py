@@ -86,9 +86,9 @@ def distance_to_surface(i0, j0, k0, edge_2d):
     dsmooth=8
     for it in range(6):
 
-        fr =   f(  max( dsmooth*2    , min(n+dsmooth, L-1) ),  k)
-        fl =   f(  min( L-1-2*dsmooth, max(n-dsmooth, 0)   ),  k)
-        fmid = f(  min( L-1-dsmooth  , max(n,   dsmooth)   ),  k)
+        fr =   f(  max( dsmooth*2    , min(n+dsmooth, L-1) ),  k) # сглаживаем на dsmooth, поэтому нужны ограничители слева и справа
+        fl =   f(  min( L-1-2*dsmooth, max(n-dsmooth, 0)   ),  k) # сглаживаем на dsmooth, поэтому нужны ограничители слева и справа
+        fmid = f(  min( L-1-dsmooth  , max(n,   dsmooth)   ),  k) # должна быть данная точка, но если вблизи границы, то шагать некуда, поэтому отступаем
 
         dn = 2*dsmooth
 

@@ -3,7 +3,7 @@ from initialise3D import *
 
 pts = [[20, j] for j in range(0, 50)]
 
-def gen_edges_circle(rad=25.0):
+def gen_edges_circle(rad=40.0):
     ret = []
     for j in range(int((50 - rad) * sizefact), 50 * sizefact + 1):
         x = j / sizefact
@@ -29,7 +29,7 @@ print(cylinder)
 
 heatmap_pts(cylinder, "cylinder_test.png")
 
-distance = distance_to_surface(50, 0, 0, pts_circle)[0]
+distance = distance_to_surface(2, 15, 0, pts)[0]
 
 print(distance)
 

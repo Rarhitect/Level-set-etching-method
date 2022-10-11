@@ -61,6 +61,9 @@ def heatmap(profile, fname="plot.png"):
     ax.set_xlim(0, 50)
     ax.set_ylim(0, 50)
     ax.set_zlim(0, 50)
+    ax.set_xlabel('X Label')
+    ax.set_ylabel('Y Label')
+    ax.set_zlabel('Z Label')
     plt.savefig(fname)
     plt.show()
 

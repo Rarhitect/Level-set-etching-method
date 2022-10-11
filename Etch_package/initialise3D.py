@@ -80,31 +80,32 @@ def distance_to_surface(i0, j0, k0, edge_2d):
         return np.sqrt((edge_2d[n][0] - i0)**2 + (edge_2d[n][1] - j0)**2 + (k - k0)**2)
     L = len(edge_2d) - 1
     array_of_distances = []
-#    for k in range(size):
-    k=0
-    n = 0
-    dsmooth=8
-    for it in range(6):
+    for k in range(size):
+        n = 0
+        dsmooth=8
+        for it in range(7):
 
-        fr =   f(  max( dsmooth*2    , min(n+dsmooth, L-1) ),  k) # сглаживаем на dsmooth, поэтому нужны ограничители слева и справа
-        fl =   f(  min( L-1-2*dsmooth, max(n-dsmooth, 0)   ),  k) # сглаживаем на dsmooth, поэтому нужны ограничители слева и справа
-        fmid = f(  min( L-1-dsmooth  , max(n,   dsmooth)   ),  k) # должна быть данная точка, но если вблизи границы, то шагать некуда, поэтому отступаем
+            fr =   f(  max( dsmooth*2    , min(n+dsmooth, L-1) ),  k) # сглаживаем на dsmooth, поэтому нужны ограничители слева и справа
+            fl =   f(  min( L-1-2*dsmooth, max(n-dsmooth, 0)   ),  k) # сглаживаем на dsmooth, поэтому нужны ограничители слева и справа
+            fmid = f(  min( L-1-dsmooth  , max(n,   dsmooth)   ),  k) # должна быть данная точка, но если вблизи границы, то шагать некуда, поэтому отступаем
 
-        dn = 2*dsmooth
+            dn = 2*dsmooth
 
-        der1 = (fr - fl)/dn
-        der2 = (fr - 2*fmid + fl)/2/dn
-
-        print("k=",k,"f=",f(n,k),"fl=",fl,"fr=",fr,"fmid=",fmid,"der1=",der1,"der2=",der2,"L=",L)
-        n = round(n - der1/der2)
-        # n = round(n - f(n, k) / (f()))
-        print("n получиалсь ", n)
-        if (n < 0):
-            n = 0
-        if (n > L):
-            n = L
-    dist = f(n, k)
-    array_of_distances.append([dist, n, k])
+            der1 = (fr - fl)/dn
+            der2 = (fr - 2*fmid + fl)/2/dn
+            if der2 == 0:
+                n += 1
+                continue
+            # print("k=",k,"f=",f(n,k),"fl=",fl,"fr=",fr,"fmid=",fmid,"der1=",der1,"der2=",der2,"L=",L)
+            n = round(n - der1/der2)
+            # n = round(n - f(n, k) / (f()))
+            # print("n получиалсь ", n)
+            if (n < 0):
+                n = 0
+            if (n > L):
+                n = L
+        dist = f(n, k)
+        array_of_distances.append([dist, n, k])
     print(array_of_distances)
     array_of_distances = sorted(array_of_distances, key = itemgetter(0))
     # print("Distance = ", dist, "; initial pt = [", i0, ',', j0, ',', k0, '] ; surface pt = [', edge_2d[n][0], ',', edge_2d[n][1], ',', k, ']')
@@ -112,6 +113,49 @@ def distance_to_surface(i0, j0, k0, edge_2d):
     #     print("Distance = ", array_of_distances[0][0], "; initial pt = [", i0, ',', j0, ',', k0, '] ; surface pt = [', edge_2d[array_of_distances[0][1]][0], ',',
     #       edge_2d[array_of_distances[0][1]][0], ',', array_of_distances[0][2], ']')
     return array_of_distances[0]
+
+def sdf_2d(i, j, edge): # signed-distance function in nm scale
+    global sizefact
+#    val = 50.0 * sizefact
+    normals = []
+
+    def normal(vector):
+        return np.sqrt(vector[0]**2 + vector[1]**2)
+
+    kmin=0
+    minvec = [0.0, 0.0]
+    mindist = 50.0 # * sizefact
+    for k in range(len(edge)):
+        vec = [edge[k][0] - i, edge[k][1] - j]
+        dist = normal(vec) / sizefact
+        if(dist < mindist):
+            mindist = dist
+            kmin = k
+            minvec = vec
+        else:
+            continue
+        if(normal(vec) < 1e-5):
+            return 0.0
+
+
+    previ = max(0, kmin-10)
+    nexti = min(kmin+10, len(edge)-1)
+    knormal = [-(edge[nexti][1]-edge[previ][1]), (edge[nexti][0]-edge[previ][0])]
+
+    sign = np.sign(minvec[0]*knormal[0] + minvec[1]*knormal[1]) #/(norm(vec)*norm(knormal))
+    #print("minvec: (%g, %g); normal: (%g, %g); mindist: %g; sign: %g"%(minvec[0],minvec[1],knormal[0],knormal[1],mindist,sign))
+
+    return mindist * sign
+
+def sdf_3d(i, j, edge):
+    global sizefact
+
+    edge_2d = []
+    for c in range(len(edge)):
+        if (edge[c][2] == 0):
+            edge_2d.append([edge[c][0], edge[c][1]])
+
+    return sdf_2d(i, j, edge_2d)
 
 def sdf(i, j, k, edge): # signed-distance function in nm scale
     global sizefact
@@ -197,7 +241,7 @@ def initialise(profile, edge):
         for i in range(0, size):
             for j in range(0, size):
                 for k in range(0, size):
-                    profile[i][j][k] = sdf(i, j, k, edge)
+                    profile[i][j][k] = sdf_3d(i, j, edge)
                 # profile[i][j] = (200 - (i+j))/sizefact
                 # profile[i][j] = (i - 50)/sizefact
 

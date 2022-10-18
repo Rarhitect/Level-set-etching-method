@@ -27,20 +27,16 @@ def heatmap_layer(L0, profile, fname="plot.png"):
     plt.savefig(fname)
     plt.close(fig)
 
-def heatmap(profile, fname="plot.png"):
+def heatmap(layer, fname="plot.png"):
     x = []
     y = []
     z = []
-    fig = plt.figure()
     ax = plt.axes(projection='3d')
     ax.set_title('3D profile')
-    for i in range(size):
-        for j in range(size):
-            for k in range(size):
-                if (profile[i][j][k] <= 0.5 and profile[i][j][k] >= -0.5):
-                    x.append(j)
-                    y.append(i)
-                    z.append(k)
+    for element in layer:
+        x.append(element[1])
+        y.append(element[0])
+        z.append(element[2])
     ax.scatter(x, y, z, s = 3, color = 'blue')
     ax.set_xlim(0, 50)
     ax.set_ylim(0, 50)
@@ -48,6 +44,7 @@ def heatmap(profile, fname="plot.png"):
     ax.set_xlabel('X Label')
     ax.set_ylabel('Y Label')
     ax.set_zlabel('Z Label')
+    ax.view_init(90, 90)
     plt.savefig(fname)
     # plt.show()
 

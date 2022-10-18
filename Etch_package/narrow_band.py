@@ -20,10 +20,10 @@ def putting_layers(profile):
     return Layers
 
 
-def neighbor_dots(i, j):
-    return [[i + 1, j], [i - 1, j], [i, j - 1], [i, j - 1]]
+def neighbor_dots(i, j, k):
+    return [[i + 1, j, k], [i - 1, j, k], [i, j + 1, k], [i, j - 1, k], [i, j, k + 1], [i, j, k - 1]]
 
 def status_refresh(profile, i, j, k, l, Status):
     for n in [-3, -2, -1, 1, 2, 3]:
-        if(profile[i][j][k] > (-0.5 + l + n)/sizefact and profile[i][j][k] <= (0.5 + l + n)/sizefact):
+        if (profile[i][j][k] > (-0.5 + l + n)/sizefact and profile[i][j][k] <= (0.5 + l + n)/sizefact):
             Status[n].append([[i, j, k], l])

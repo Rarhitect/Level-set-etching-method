@@ -1,4 +1,5 @@
 import numpy as np
+import csv
 from operator import itemgetter
 
 sizefact = 1

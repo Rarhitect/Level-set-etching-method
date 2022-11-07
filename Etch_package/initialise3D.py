@@ -1,13 +1,6 @@
-import numpy as np
-import copy
-import math
 import json
-import csv
 from plotting3D import *
 from numerics3D import *
-from PIL import Image
-import matplotlib as plt
-import time
 from operator import itemgetter
 
 ERR = 1e-15

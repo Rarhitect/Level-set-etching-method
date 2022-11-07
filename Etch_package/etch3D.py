@@ -1,6 +1,8 @@
 from physics import *
 from PIL import Image
 import time
+import timeit
+import copy
 
 ERR = 1e-15
 sizefact = 1
@@ -45,24 +47,28 @@ def etch(profile):
         V_in_zero = []
         a_in_zero = []
         dtime = []
-        # boom = []
+
+        dtdefinition = time.time()
         for [i, j, k] in Layers[0]:
             V = np.array(etch_rate(g[i][j][k][0], g[i][j][k][1], g[i][j][k][2]))
             if (norm(V) > 1e3):
                 print(g[i][j][k][0], g[i][j][k][1], g[i][j][k][2])
-            #     boom.append([i, j, k])
+                #     boom.append([i, j, k])
                 print('[', i, j, k, ']; V = ', V)
             V_in_zero.append([[i, j, k], V])
             alphavec = alpha(g, V, i, j, k)
             # print(alphavec)
             a_in_zero.append([[i, j, k], alphavec])
             dtime.append(1.0 / ((alphavec[0] + alphavec[1] + alphavec[2]) * sizefact + ERR))
-        # heatmap(boom, "Boom")
         dt = min(dtime)
+        print("Time for dt definintion = ", time.time()-dtdefinition)
+
         if current_time + dt > 30.0:
             dt = 30.0 - current_time
         print("dt now is ", dt, "sec")
 
+
+        sophisticatedetchingtime = time.time()
         for l in [1, 0, -1]:
             for [i, j, k] in Layers[l]:
                 if l == 0:
@@ -100,32 +106,35 @@ def etch(profile):
         a_in_zero.clear()
         profile = copy.deepcopy(profile_next)
 
+        print("Time for sophisticated etching = ", time.time() - sophisticatedetchingtime)
+
+        simpleetchingtime = time.time()
         # simple etching for not active set:
         for l in range(2, max(keys) + 1):
-            Dots_with_neighbors_from_previous_layer = []
-            Dots_without_neighbors_from_previous_layer = []
+            # Dots_with_neighbors_from_previous_layer = []
+            # Dots_without_neighbors_from_previous_layer = []
             for [i, j, k] in Layers[l]:
-                if any(neighbor_dots(i, j, k)) in Layers[l - 1]:
-                    Dots_with_neighbors_from_previous_layer.append([i, j, k])
-                else:
-                    Dots_without_neighbors_from_previous_layer.append([i, j, k])
-            for [i, j, k] in Dots_with_neighbors_from_previous_layer:
-                neighbors_value = []
-                if [i + 1, j, k] in Layers[l - 1]:
-                    neighbors_value.append(profile[i + 1][j][k])
-                if [i - 1, j, k] in Layers[l - 1]:
-                    neighbors_value.append(profile[i - 1][j][k])
-                if [i, j + 1, k] in Layers[l - 1]:
-                    neighbors_value.append(profile[i][j - 1][k])
-                if [i, j - 1, k] in Layers[l - 1]:
-                    neighbors_value.append(profile[i][j - 1][k])
-                if [i, j, k + 1] in Layers[l - 1]:
-                    neighbors_value.append(profile[i][j][k + 1])
-                if [i, j, k - 1] in Layers[l - 1]:
-                    neighbors_value.append(profile[i][j][k - 1])
-                profile[i][j][k] = min(neighbors_value) + 1.0 / sizefact
-                status_refresh(profile, i, j, k, l, Status)
-            for [i, j, k] in Dots_without_neighbors_from_previous_layer:
+            #     if any(neighbor_dots(i, j, k)) in Layers[l - 1]:
+            #         Dots_with_neighbors_from_previous_layer.append([i, j, k])
+            #     else:
+            #         Dots_without_neighbors_from_previous_layer.append([i, j, k])
+            # for [i, j, k] in Dots_with_neighbors_from_previous_layer:
+            #     neighbors_value = []
+            #     if [i + 1, j, k] in Layers[l - 1]:
+            #         neighbors_value.append(profile[i + 1][j][k])
+            #     if [i - 1, j, k] in Layers[l - 1]:
+            #         neighbors_value.append(profile[i - 1][j][k])
+            #     if [i, j + 1, k] in Layers[l - 1]:
+            #         neighbors_value.append(profile[i][j - 1][k])
+            #     if [i, j - 1, k] in Layers[l - 1]:
+            #         neighbors_value.append(profile[i][j - 1][k])
+            #     if [i, j, k + 1] in Layers[l - 1]:
+            #         neighbors_value.append(profile[i][j][k + 1])
+            #     if [i, j, k - 1] in Layers[l - 1]:
+            #         neighbors_value.append(profile[i][j][k - 1])
+            #     profile[i][j][k] = min(neighbors_value) + 1.0 / sizefact
+            #     status_refresh(profile, i, j, k, l, Status)
+            # for [i, j, k] in Dots_without_neighbors_from_previous_layer:
                 profile[i][j][k] = min(profile[min(i + 1, size - 1)][j][k], profile[max(i - 1, 0)][j][k],
                                        profile[i][min(j + 1, size - 1)][k], profile[i][max(j - 1, 0)][k],
                                        profile[i][j][min(k + 1, size - 1)],
@@ -133,36 +142,39 @@ def etch(profile):
                 status_refresh(profile, i, j, k, l, Status)
 
         for l in range(-2, min(keys) - 1, -1):
-            Dots_with_neighbors_from_previous_layer = []
-            Dots_without_neighbors_from_previous_layer = []
+            # Dots_with_neighbors_from_previous_layer = []
+            # Dots_without_neighbors_from_previous_layer = []
             for [i, j, k] in Layers[l]:
-                if any(neighbor_dots(i, j, k)) in Layers[l + 1]:
-                    Dots_with_neighbors_from_previous_layer.append([i, j, k])
-                else:
-                    Dots_without_neighbors_from_previous_layer.append([i, j, k])
-            for [i, j, k] in Dots_with_neighbors_from_previous_layer:
-                neighbors_value = []
-                if [i + 1, j, k] in Layers[l + 1]:
-                    neighbors_value.append(profile[i + 1][j][k])
-                if [i - 1, j, k] in Layers[l + 1]:
-                    neighbors_value.append(profile[i - 1][j][k])
-                if [i, j + 1, k] in Layers[l + 1]:
-                    neighbors_value.append(profile[i][j - 1][k])
-                if [i, j - 1, k] in Layers[l + 1]:
-                    neighbors_value.append(profile[i][j - 1][k])
-                if [i, j, k + 1] in Layers[l + 1]:
-                    neighbors_value.append(profile[i][j][k + 1])
-                if [i, j, k - 1] in Layers[l + 1]:
-                    neighbors_value.append(profile[i][j][k - 1])
-                profile[i][j][k] = max(neighbors_value) - 1.0 / sizefact
-                status_refresh(profile, i, j, k, l, Status)
-            for [i, j, k] in Dots_without_neighbors_from_previous_layer:
+            #     if any(neighbor_dots(i, j, k)) in Layers[l + 1]:
+            #         Dots_with_neighbors_from_previous_layer.append([i, j, k])
+            #     else:
+            #         Dots_without_neighbors_from_previous_layer.append([i, j, k])
+            # for [i, j, k] in Dots_with_neighbors_from_previous_layer:
+            #     neighbors_value = []
+            #     if [i + 1, j, k] in Layers[l + 1]:
+            #         neighbors_value.append(profile[i + 1][j][k])
+            #     if [i - 1, j, k] in Layers[l + 1]:
+            #         neighbors_value.append(profile[i - 1][j][k])
+            #     if [i, j + 1, k] in Layers[l + 1]:
+            #         neighbors_value.append(profile[i][j - 1][k])
+            #     if [i, j - 1, k] in Layers[l + 1]:
+            #         neighbors_value.append(profile[i][j - 1][k])
+            #     if [i, j, k + 1] in Layers[l + 1]:
+            #         neighbors_value.append(profile[i][j][k + 1])
+            #     if [i, j, k - 1] in Layers[l + 1]:
+            #         neighbors_value.append(profile[i][j][k - 1])
+            #     profile[i][j][k] = max(neighbors_value) - 1.0 / sizefact
+            #     status_refresh(profile, i, j, k, l, Status)
+            # for [i, j, k] in Dots_without_neighbors_from_previous_layer:
                 profile[i][j][k] = max(profile[min(i + 1, size - 1)][j][k], profile[max(i - 1, 0)][j][k],
                                        profile[i][min(j + 1, size - 1)][k], profile[i][max(j - 1, 0)][k],
                                        profile[i][j][min(k + 1, size - 1)],
                                        profile[i][j][max(k - 1, 0)]) - 1.0 / sizefact
                 status_refresh(profile, i, j, k, l, Status)
 
+        print("Time for simple etching = ", time.time() - simpleetchingtime)
+
+        refreshtime = time.time()
         for n in [-3, -2, -1, 1, 2, 3]:
             for element in Status[n]:
                 if ((element[1] + n) in keys) == False:
@@ -170,6 +182,7 @@ def etch(profile):
                 else:
                     Layers[element[1] + n].append(element[0])
                     Layers[element[1]].remove(element[0])
+        print("Time for refreshing layers = ", time.time() - refreshtime)
 
         print("Iteration %d" % ic, "took: %.5s seconds" % (time.time() - iteration_start))
         print('\n')

@@ -1,10 +1,10 @@
 from setuptools import setup, Extension
 
-module = Extension(name='huge_lib', sources=['huge_lib.pyx'])
+module = Extension(name='one_lib', sources=['one_lib.pyx'])
 
 setup(
-    name='huge_lib',
-    version='1.0',
+    name='one_lib',
+    version='2.0',
     author='roman.alyaev',
     ext_modules=[module]
 )

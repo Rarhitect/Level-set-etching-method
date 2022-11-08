@@ -215,7 +215,7 @@ def gen_edges():
     prfl = []
     xp = []
     yp = []
-    with open('initial Qin.csv') as csvfile:
+    with open('Cython development/initial Qin.csv') as csvfile:
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]))
@@ -434,7 +434,7 @@ def sdf(i, j, k, edge):  # signed-distance function in nm scale
 
 def initialise(profile, edge):
     try:
-        with open("ini_profile.json", "r") as openfile:
+        with open("Cython development/ini_profile.json", "r") as openfile:
             profile_j = json.load(openfile)
             for i in range(0, size):
                 for j in range(0, size):
@@ -449,7 +449,7 @@ def initialise(profile, edge):
                 # profile[i][j] = (200 - (i+j))/sizefact
                 # profile[i][j] = (i - 50)/sizefact
 
-        with open("ini_profile.json", "w") as outfile:
+        with open("Cython development/ini_profile.json", "w") as outfile:
             json.dump(profile, outfile)
 
 def putting_layers(profile):

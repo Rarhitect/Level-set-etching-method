@@ -1,4 +1,4 @@
-from one_lib import etch
+from one_lib import *
 import time
 
 ERR = 1e-15

@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import matplotlib.colors as colors
 import numpy as np
+cimport numpy as np
 from PIL import Image
 import time
 import json
@@ -15,7 +16,7 @@ cdef int size = sizefact * 50
 cdef double Gamma = 3.0
 cdef int pase = 3
 
-cdef list etch(list profile):
+def etch(list profile):
     cdef double start
     cdef list edge
     start = time.time()
@@ -41,14 +42,14 @@ cdef list etch(list profile):
 
     cdef double iteration_start
     cdef int n
-    cdef list g
+    cdef np.ndarray g
     cdef list profile_next
     cdef list V_in_zero
     cdef list a_in_zero
     cdef list dtime
     cdef int i, j, k
-    cdef list V
-    cdef list alphavec
+    cdef np.ndarray V
+    cdef np.ndarray alphavec
     cdef double dt
     cdef int l
     cdef int i1, j1, k1
@@ -212,7 +213,7 @@ cdef list etch(list profile):
     return profile
 
 
-cdef list gen_edges():
+def gen_edges():
     cdef list prfl = []
     cdef list xp = []
     cdef list yp = []
@@ -324,7 +325,7 @@ cdef list gen_edges():
 #    return array_of_distances[0]
 
 
-cdef double sdf_2d(int i, int j, list edge):  # signed-distance function in nm scale
+def sdf_2d(int i, int j, list edge):  # signed-distance function in nm scale
     global sizefact
     #    val = 50.0 * sizefact
     cdef list normals = []
@@ -361,7 +362,7 @@ cdef double sdf_2d(int i, int j, list edge):  # signed-distance function in nm s
     return mindist * sign
 
 
-cdef double sdf_3d(int i, int j, list edge):
+def sdf_3d(int i, int j, list edge):
     global sizefact
 
     cdef list edge_2d = []
@@ -445,7 +446,7 @@ cdef double sdf_3d(int i, int j, list edge):
 #    return distance * sign
 
 
-cdef void initialise(list profile, list edge):
+def initialise(list profile, list edge):
     cdef object profile_j
     cdef int i
     cdef int j
@@ -469,7 +470,7 @@ cdef void initialise(list profile, list edge):
         with open("ini_profile.json", "w") as outfile:
             json.dump(profile, outfile)
 
-cdef dict putting_layers(list profile):
+def putting_layers(list profile):
     cdef dict Layers = dict()
     # filling in the layers:
     cdef int i
@@ -490,65 +491,65 @@ cdef dict putting_layers(list profile):
 #def neighbor_dots(i, j, k):
 #    return [[i + 1, j, k], [i - 1, j, k], [i, j + 1, k], [i, j - 1, k], [i, j, k + 1], [i, j, k - 1]]
 
-cdef void status_refresh(list profile, int i, int j, int k, int l, dict Status):
+def status_refresh(list profile, int i, int j, int k, int l, dict Status):
     cdef int n
     for n in [-3, -2, -1, 1, 2, 3]:
         if (profile[i][j][k] > (-0.5 + l + n)/sizefact and profile[i][j][k] <= (0.5 + l + n)/sizefact):
             Status[n].append([[i, j, k], l])
 
-cdef double norm(list vector):
+def norm(np.ndarray vector):
     return np.sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2])
 
-cdef double dleft(list profile, int i, int j, int k, double h):
+def dleft(list profile, int i, int j, int k, double h):
     cdef int jnb = max(0, j - 1)
     return (profile[i][jnb+1][k] - profile[i][jnb][k]) / h
 
 
-cdef double dright(list profile, int i, int j, int k, double h):
+def dright(list profile, int i, int j, int k, double h):
     cdef int jnb = min(size - 1, j + 1)
     return (profile[i][jnb][k] - profile[i][jnb-1][k]) / h
 
 
-cdef double dtop(list profile, int i, int j, int k, double h):
+def dtop(list profile, int i, int j, int k, double h):
     cdef int inb = max(0, i - 1)
     return (profile[inb+1][j][k] - profile[inb][j][k]) / h
 
 
-cdef double dbottom(list profile, int i, int j, int k, double h):
+def dbottom(list profile, int i, int j, int k, double h):
     cdef int inb = min(size - 1, i + 1)
     return (profile[inb][j][k] - profile[inb-1][j][k]) / h
 
 
-cdef double dback(list profile, int i, int j, int k, double h):
+def dback(list profile, int i, int j, int k, double h):
     cdef int knb = max(0, k - 1)
     return (profile[i][j][knb+1] - profile[i][j][knb]) / h
 
 
-cdef double dforward(list profile, int i, int j, int k, double h):
+def dforward(list profile, int i, int j, int k, double h):
     cdef int knb = min(size - 1, k + 1)
     return (profile[i][j][knb] - profile[i][j][knb-1]) / h
 
 
-cdef double fullidiff(list profile, int i, int j, int k, double h):
+def fullidiff(list profile, int i, int j, int k, double h):
     return (dtop(profile, i, j, k, h) + dbottom(profile, i, j, k, h)) / 2.0
 
 
-cdef double fulljdiff(list profile, int i, int j, int k, double h):
+def fulljdiff(list profile, int i, int j, int k, double h):
     return (dleft(profile, i, j, k, h) + dright(profile, i, j, k, h)) / 2.0
 
 
-cdef double fullkdiff(list profile, int i, int j, int k, double h):
+def fullkdiff(list profile, int i, int j, int k, double h):
     return (dforward(profile, i, j, k, h) + dback(profile, i, j, k, h)) / 2.0
 
 
-cdef list gradient(list profile): # derivative in units nm over nm
+def gradient(list profile): # derivative in units nm over nm
     cdef double h
-    cdef list g
+    cdef np.ndarray g
     cdef int i, j, k
     cdef double derx, dery, derz
 
     h = 1.0/sizefact
-    g = [[[[0.0, 0.0, 0.0] for i in range(size)] for j in range(size)] for k in range(size)]
+    g = np.array([[[[0.0, 0.0, 0.0] for i in range(size)] for j in range(size)] for k in range(size)])
     for i in range(0, size):
         for j in range(0, size):
             for k in range(0, size):
@@ -616,11 +617,11 @@ cdef double R100 = 30.0
 cdef double R110 = 24.0
 cdef double R111 = 0.5
 
-cdef double rate(double h, double k, double l):
+def rate(double h, double k, double l):
     return (h * R100 + k * (R110 - R100) + l * (R111 - R110)) / h
 
-cdef list etch_rate(double x, double y, double z):
-    cdef list rate_vector
+def etch_rate(double x, double y, double z):
+    cdef np.ndarray rate_vector
     cdef double cos_theta, sin_theta, cos_phi, sin_phi, h, k, l
 
     if (abs(x) < small and abs(y) < small and abs(z) < small):
@@ -644,22 +645,22 @@ cdef list etch_rate(double x, double y, double z):
             k = min(abs(sin_theta * sin_phi), abs(sin_theta * cos_phi))
             return rate_vector * rate(h, k, l)
 
-cdef list dV_dnx(double x, double y, double z):  # производная по направлению n_{x}
+def dV_dnx(double x, double y, double z):  # производная по направлению n_{x}
     return (etch_rate(x + delta_N, y, z) - etch_rate(x - delta_N, y, z)) / (2 * delta_N)
 
 
-cdef list dV_dny(double x, double y, double z):  # производная по направлению n_{y}
+def dV_dny(double x, double y, double z):  # производная по направлению n_{y}
     return (etch_rate(x, y + delta_N, z) - etch_rate(x, y - delta_N, z)) / (2 * delta_N)
 
 
-cdef list dV_dnz(double x, double y, double z):  # производная по направлению n_{z}
+def dV_dnz(double x, double y, double z):  # производная по направлению n_{z}
     return (etch_rate(x, y, z + delta_N) - etch_rate(x, y, z - delta_N)) / (2 * delta_N)
 
 
-cdef list alpha(gradient, etch_rate, i, j, k):
-    cdef list alpha_array, normal, grad, Vx, Vy, Vz
+def alpha(gradient, etch_rate, i, j, k):
+    cdef np.ndarray normal, grad, Vx, Vy, Vz, alpha_array
 
-    alpha_array = [0, 0, 0]
+    alpha_array = np.array([0, 0, 0])
 
     normal = gradient[i][j][k]
     grad = gradient[i][j][k]

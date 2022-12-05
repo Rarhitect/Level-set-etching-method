@@ -188,9 +188,9 @@ def alpha_elementary(gradient, etch_rate, i, j):
 
     return alpha_array
 
-def distance(i, j, edge):
-    array_of_distances = [0 for ii in range(len(edge))]
-    for k in range(len(edge)):
-        array_of_distances[k] = np.sqrt(
-            (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
-    return array_of_distances
+# def distance(i, j, edge):
+#     array_of_distances = [0 for ii in range(len(edge))]
+#     for k in range(len(edge)):
+#         array_of_distances[k] = np.sqrt(
+#             (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
+#     return array_of_distances

@@ -28,12 +28,14 @@ def reflection(facet, r):
         return r_ref
 
 
-def rotation(axis, fold, angle, r):
+def rotation(axis, angle, r, fold=1):
     theta = fold * angle
     axis = axis / norma(axis)
     x = axis[0]
     y = axis[1]
     z = axis[2]
+
+    r = np.array(r)
 
     R_matrix = np.array([[np.cos(theta) + (1 - np.cos(theta)) * (x ** 2),
                           (1 - np.cos(theta)) * x * y - np.sin(theta) * z,
@@ -122,19 +124,19 @@ def symmetry(n):
         angles_refresh(n, phi, theta)
 
     if theta > (pi / 2):
-        rotation([1, 0, 0], 1, pi, n)
+        rotation([1, 0, 0], pi, n)
         angles_refresh(n, phi, theta)
 
     if if_f(n) == True:
-        rotation([1, 1, 1], 1, 4 * pi / 3, n)
+        rotation([1, 1, 1], 4 * pi / 3, n)
         return n
     elif if_e(n) == True:
-        rotation([1, 0, 0], 1, pi, n)
-        rotation([1, 1, 1], 1, 4 * pi / 3, n)
+        rotation([1, 0, 0], pi, n)
+        rotation([1, 1, 1], 4 * pi / 3, n)
         return n
     elif (if_c(n) == True or if_d(n) == True):
         reflection([1, -1, 0], n)
-        rotation([1, 1, 1], 1, 2 * pi / 3, n)
+        rotation([1, 1, 1], 2 * pi / 3, n)
         return n
     else:
         return n

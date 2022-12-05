@@ -1,16 +1,16 @@
 import numpy as np
 
-sizefact = 2
-
 ERR = 1e-15
 delta_N = 1e-6
 
-size = sizefact * 50
+sizefact = 3
+sizeX = sizefact * 50
+sizeY = sizefact * 50
 
-def numerics_set_sizefact(sfact,s):
-    global sizefact,size
-    sizefact=sfact
-    size=s
+# def numerics_set_sizefact(sfact,s):
+#     global sizefact,size
+#     sizefact=sfact
+#     size=s
 
 def sdf(i, j, edge): # signed-distance function in nm scale
     global sizefact
@@ -57,7 +57,7 @@ def dleft(profile, i, j, h):
 
 
 def dright(profile, i, j, h):
-    jnb = min(size - 1, j + 1)
+    jnb = min(sizeX - 1, j + 1)
     return (profile[i][jnb] - profile[i][jnb-1]) / h
 
 
@@ -67,7 +67,7 @@ def dtop(profile, i, j, h):
 
 
 def dbottom(profile, i, j, h):
-    inb = min(size - 1, i + 1)
+    inb = min(sizeY - 1, i + 1)
     return (profile[inb][j] - profile[inb-1][j]) / h
 
 
@@ -81,13 +81,13 @@ def fulljdiff(profile, i, j, h):
 
 def gradient(profile): # derivative in units nm over nm
     h = 1.0/sizefact
-    g = [[[0, 0]] * size for i in range(size)]
-    for i in range(0, size):
-        for j in range(0, size):
+    g = [[[0, 0]] * sizeX for i in range(sizeY)]
+    for i in range(0, sizeY):
+        for j in range(0, sizeX):
             up = max(0, i - 1)
-            down = min(size - 1, i + 1)
+            down = min(sizeY - 1, i + 1)
             left = min(0, j - 1)
-            right = min(size - 1, j + 1)
+            right = min(sizeX - 1, j + 1)
 
             dery =  fullidiff(profile, i, j, h) # 1.0 / 2.0 *
             derx =  fulljdiff(profile, i, j, h) # 1.0 / 2.0 *

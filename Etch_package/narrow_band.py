@@ -1,8 +1,8 @@
 import numpy as np
 
-sizefact = 3
-sizeX = sizefact * 50
-sizeY = sizefact * 50
+sizefact = 20
+sizeX = sizefact * 10
+sizeY = sizefact * 10
 
 def putting_layers(profile):
     Layers = dict()

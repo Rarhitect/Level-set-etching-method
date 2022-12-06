@@ -3,9 +3,9 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 3
-sizeX = sizefact * 50
-sizeY = sizefact * 50
+sizefact = 20
+sizeX = sizefact * 10
+sizeY = sizefact * 10
 
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size
@@ -98,17 +98,6 @@ def gradient(profile): # derivative in units nm over nm
             ]
 
             g[i][j] = g[i][j] / (norm(g[i][j]) + ERR)
-
-    # fixed gradient at the border, rather than zero gradient
-    # for i in range(0, size):
-    #     # g[i][0][0] = g[i][1][0]
-    #     g[i][0][0] = 0
-    #     # g[i][size - 1][0] = g[i][size - 2][0]
-    #     g[i][size - 1][0] = 0
-    #     # g[0][i][1] = g[1][i][1]
-    #     g[0][i][1] = 0
-    #     # g[size - 1][i][1] = g[size - 2][i][1]
-    #     g[size - 1][i][1] = 0
 
     return g
 

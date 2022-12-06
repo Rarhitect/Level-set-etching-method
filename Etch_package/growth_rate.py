@@ -59,6 +59,27 @@ def angles_refresh(n, phi, theta):
     else:
         phi = np.arcsin(n[1] / np.sin(theta)) + np.pi
 
+def if_A(n):
+    phi = 0.0
+    theta = 0.0
+    angles_refresh(n, phi, theta)
+
+    if (phi <= 0 and phi >= (- np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta >= (
+            np.pi / 4 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
+        return True
+    else:
+        return False
+
+def if_B(n):
+    phi = 0.0
+    theta = 0.0
+    angles_refresh(n, phi, theta)
+
+    if (phi >= 0 and phi <= (np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta <= (
+            np.pi / 4 + 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
+        return True
+    else:
+        return False
 
 def if_c(n):
     phi = 0.0
@@ -141,9 +162,31 @@ def symmetry(n):
     else:
         return n
 
-def growth_rate(n_F, v1, v2, v3, R1, R2, R3):
+R100 = 5.1 / 3600 * 1000  # micrometers/sec
+R110 = 9.78 / 3600 * 1000 # micrometers/sec
+R111 = 6.0 / 3600 * 1000 # micrometers/sec
+R1_11 = 3.36 / 3600 * 1000 # micrometers/sec
+R001 = 0.0 / 3600 * 1000 # micrometers/sec
+R101 = 0.0 / 3600 * 1000 # micrometers/sec
+
+def growth_rate(n_F):
+    if if_A(n_F) == True:
+        v1 = [0, 0, 1] / norma([0, 0, 1])
+        v2 = [1, -1, 1] / norma([1, -1, 1])
+        v3 = [1, 0, 1] / norma([1, 0, 1])
+        R1 = R100
+        R2 = R1_11
+        R3 = R110
+    elif if_B(n_F) == True:
+        v1 = [0, 0, 1] / norma([0, 0, 1])
+        v2 = [1, 0, 1] / norma([1, 0, 1])
+        v3 = [1, 1, 1] / norma([1, 1, 1])
+        R1 = R100
+        R2 = R110
+        R3 = R111
     K1 = [scalar_mpn(n_F, vector_mpn(v2, v3)), scalar_mpn(n_F, vector_mpn(v3, v1)), scalar_mpn(n_F, vector_mpn(v1, v2))]
     K2 = [scalar_mpn(v1, vector_mpn(v2, v3)), scalar_mpn(v2, vector_mpn(v3, v1)), scalar_mpn(v3, vector_mpn(v1, v2))]
+    # print(K1, K2)
     b = [K1[0] / K2[0], K1[1] / K2[1], K1[2] / K2[2]]
     numerator = b[0] * R1 + b[1] * R2 + b[2] * R3
     denominator = b[0] + b[1] + b[2]

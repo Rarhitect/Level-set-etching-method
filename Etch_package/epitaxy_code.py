@@ -89,8 +89,8 @@ def initialize(profile):
         for i in range(0, sizeY):
             for j in range(0, sizeX):
                 # profile[i][j] = sdf(i, j, edge)
-                # profile[i][j] = (200 - (i+j))/sizefact
-                profile[i][j] = (i - 150)/sizefact
+                profile[i][j] = (200 - (2*i+j))/sizefact
+                # profile[i][j] = (i - 150)/sizefact
 
         with open("ini_epitaxy.json","w") as outfile:
             json.dump(profile,outfile)
@@ -115,15 +115,16 @@ def epitaxy(profile):
         g = gradient(profile)
         profile_next = copy.deepcopy(profile)
 
-        if (ic % 25 == 0):
+        if (ic % 1 == 0):
             heatmap(Layers[0], profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'epitaxy%04d.png' % (ic))
             frames.append(frame)
 
         # sophisticated method for active set:
+        print(Layers[0]) # посмотреть переходы из л1 в л0 и л-1 в л0
         dtime = []
         for [i, j] in Layers[0]:
-            V = np.array(growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]), v100, v110, v111, R100, R110, R111) * g[i][j])
+            V = np.array(growth_rate(symmetry([g[i][j][0], g[i][j][1], 0])) * g[i][j])
             alphavec = alpha(g, V, i, j)
             dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
         dt = min(dtime)
@@ -136,7 +137,7 @@ def epitaxy(profile):
 
         for k in [1, 0, -1]:
             for [i, j] in Layers[k]:
-                    V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]), v100, v110, v111, R100, R110, R111)
+                    V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
                     V = np.array(V_F * g[i][j])
                     alphavec = alpha(g, V, i, j)
                     # alphavec = alpha_elementary(g, V, i, j)
@@ -173,6 +174,7 @@ def epitaxy(profile):
                     Layers[element[1]].remove(element[0])
 
         print("Iteration %d" % (ic))
+        current_time += dt
         print("Current time: ", current_time)
         ic += 1
 

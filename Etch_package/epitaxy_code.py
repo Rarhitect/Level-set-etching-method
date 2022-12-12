@@ -15,11 +15,11 @@ sizeX = sizefact * 10
 sizeY = sizefact * 10
 material = [[1] * sizeX for i in range(sizeY)]
 
-Gamma = 3
+Gamma = 1
 
-R100 = 5.1 / 3600  # micrometers/sec
-R110 = 9.78 / 3600 # micrometers/sec
-R111 = 6.0 / 3600  # micrometers/sec
+R100 = 5.1 / 3600 * 100 # micrometers/sec
+R110 = 9.78 / 3600 * 100# micrometers/sec
+R111 = 6.0 / 3600 * 100# micrometers/sec
 
 v100 = [1,0,0] / norma([1,0,0])
 v110 = [1,1,0] / norma([1,1,0])
@@ -89,7 +89,7 @@ def initialize(profile):
         for i in range(0, sizeY):
             for j in range(0, sizeX):
                 # profile[i][j] = sdf(i, j, edge)
-                profile[i][j] = (200 - (2*i+j))/sizefact
+                profile[i][j] = (200 - (2*i + j))/sizefact
                 # profile[i][j] = (i - 150)/sizefact
 
         with open("ini_epitaxy.json","w") as outfile:
@@ -102,53 +102,65 @@ def epitaxy(profile):
     Layers = putting_layers(profile)
     keys = [key for key in Layers]
 
+    # for i in keys:
+    #     print("Layer[",i,"] = ", Layers[i])
+
     current_time = 0
 
     frames = []
 
     ic = 0  # iteration counter
 
+    dt_default = 0.01 # time pace
+
     while (current_time < 30.0):
-        for k in [-3, -2, -1, 1, 2, 3]:
+        for k in range(-1,1,1):
             Status[k] = []
 
         g = gradient(profile)
         profile_next = copy.deepcopy(profile)
 
         if (ic % 1 == 0):
-            heatmap(Layers[0], profile, "epitaxy%04d.png" % (ic))
+            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'epitaxy%04d.png' % (ic))
             frames.append(frame)
 
+        # for i in [-1, 0, 1]:
+        #     print("Layer[",i,"] = ", Layers[i])
+
         # sophisticated method for active set:
-        print(Layers[0]) # посмотреть переходы из л1 в л0 и л-1 в л0
         dtime = []
         for [i, j] in Layers[0]:
             V = np.array(growth_rate(symmetry([g[i][j][0], g[i][j][1], 0])) * g[i][j])
             alphavec = alpha(g, V, i, j)
             dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
-        dt = min(dtime)
+        if len(dtime) > 0:
+            dt = min(dtime)
+        else:
+            dt = dt_default
+
+        dt_default = dt
+
         if (current_time + dt > 30.0):
             dt = 30 - current_time
         print("dt now is ", dt, "sec")
-        # dt = 0.35
-        # if current_time + dt > 30.0:
-        #     dt = 30 - current_time
 
         for k in [1, 0, -1]:
             for [i, j] in Layers[k]:
-                    V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
-                    V = np.array(V_F * g[i][j])
-                    alphavec = alpha(g, V, i, j)
-                    # alphavec = alpha_elementary(g, V, i, j)
-                    H0 = V_F # H0 = scalar product (V * g)
-                    visc = - Gamma * (
-                            alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
-                        1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
-                    # visc = 0
-                    d_phi = + max(0, H0 + visc) * dt
-                    profile_next[i][j] = profile[i][j] + d_phi
-                    status_refresh(profile_next, i, j, k, Status)
+                V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
+                V = np.array(V_F * g[i][j])
+                alphavec = alpha(g, V, i, j)
+                H0 = V_F # H0 = scalar product (V * g)
+                visc = - Gamma * (
+                        alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
+                    1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
+                # visc = 0
+                d_phi = + max(0, H0 + visc) * dt
+                # print(d_phi, end = ' ')
+                profile_next[i][j] = profile[i][j] + d_phi
+                status_refresh(profile_next, i, j, k, Status)
+            # print("\n")
+
 
         profile = copy.deepcopy(profile_next)
 
@@ -165,21 +177,29 @@ def epitaxy(profile):
                                     profile[i][min(j + 1, sizeX - 1)], profile[i][max(j - 1, 0)]) - 1.0 / sizefact
                 status_refresh(profile, i, j, k, Status)
 
-        for l in [-3, -2, -1, 1, 2, 3]:
+        # print("Status[-1] = ", Status[-1])
+
+        for l in range(-1, 1, 1):
             for element in Status[l]:
                 if (((element[1] + l) in keys) == False):
+                    print("Deleting points:", element)
                     Layers[element[1]].remove(element[0])
                 else:
                     Layers[element[1] + l].append(element[0])
                     Layers[element[1]].remove(element[0])
 
+        for k in keys:
+            if ([75, 55] in Layers[k]) == True:
+                print(k)
+
         print("Iteration %d" % (ic))
+
         current_time += dt
         print("Current time: ", current_time)
         ic += 1
 
         if (current_time >= 30.0):
-            heatmap(Layers[0], profile, "epitaxy_final.png")
+            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy_final.png")
             frame = Image.open(f'epitaxy_final.png')
             frames.append(frame)
 

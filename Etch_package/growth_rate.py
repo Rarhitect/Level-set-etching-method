@@ -162,12 +162,12 @@ def symmetry(n):
     else:
         return n
 
-R100 = 5.1 / 3600 * 1000  # micrometers/sec
-R110 = 9.78 / 3600 * 1000 # micrometers/sec
-R111 = 6.0 / 3600 * 1000 # micrometers/sec
-R1_11 = 3.36 / 3600 * 1000 # micrometers/sec
-R001 = 0.0 / 3600 * 1000 # micrometers/sec
-R101 = 0.0 / 3600 * 1000 # micrometers/sec
+R100 = 5.1 / 3600 * 100# micrometers/sec
+R110 = 9.78 / 3600 * 100# micrometers/sec
+R111 = 6.0 / 3600 * 100# micrometers/sec
+R1_11 = 3.36 / 3600 * 100# micrometers/sec
+R001 = 0.0 / 3600 * 100# micrometers/sec
+R101 = 0.0 / 3600 * 100# micrometers/sec
 
 def growth_rate(n_F):
     if if_A(n_F) == True:

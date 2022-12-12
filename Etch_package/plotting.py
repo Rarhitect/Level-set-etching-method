@@ -78,12 +78,24 @@ def print_profile(profile):  # , resistance):
 #    plt.show()
 
 
-def heatmap(L0, profile, fname="plot.png"):
+def heatmap(L_1, L0, L1, profile, fname="plot.png"):
     L0_x = []
     L0_y = []
     for element in L0:
         L0_x.append(element[1])
         L0_y.append(element[0])
+
+    L1_x = []
+    L1_y = []
+    for element in L1:
+        L1_x.append(element[1])
+        L1_y.append(element[0])
+
+    L_1_x = []
+    L_1_y = []
+    for element in L_1:
+        L_1_x.append(element[1])
+        L_1_y.append(element[0])
 
     fig, ax = plt.subplots()
 
@@ -91,7 +103,10 @@ def heatmap(L0, profile, fname="plot.png"):
     nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
     im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
 
-    # ax.plot(L0_x, L0_y, 'wo')
+    ax.plot(L_1_x, L_1_y, 'b.')
+    ax.plot(L1_x, L1_y, 'r.')
+    ax.plot(L0_x, L0_y, 'g.')
+    # ax.plot(100, 100, 'b^')
 
     # Add a scale bar
 

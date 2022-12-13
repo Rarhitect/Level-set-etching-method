@@ -91,7 +91,17 @@ def initialize(profile):
                 # profile[i][j] = sdf(i, j, edge)
                 profile[i][j] = (200 - (2*i + j))/sizefact
                 # profile[i][j] = (i - 150)/sizefact
-
+        
+        #correct far-away layers
+        for i in range(0, sizeY):
+            for j in range(0, sizeX):
+                if profile[i][j]>=2/sizefact:
+                    profile[i][j] = min(profile[min(i + 1, sizeY - 1)][j], profile[max(i - 1, 0)][j],
+                                    profile[i][min(j + 1, sizeX - 1)], profile[i][max(j - 1, 0)]) + 1.0 / sizefact
+                if profile[i][j]<=-2/sizefact:
+                    profile[i][j] = max(profile[min(i + 1, sizeY - 1)][j], profile[max(i - 1, 0)][j],
+                                    profile[i][min(j + 1, sizeX - 1)], profile[i][max(j - 1, 0)]) - 1.0 / sizefact
+                    
         with open("ini_epitaxy.json","w") as outfile:
             json.dump(profile,outfile)
 
@@ -114,7 +124,7 @@ def epitaxy(profile):
     dt_default = 0.01 # time pace
 
     while (current_time < 30.0):
-        for k in range(-1,1,1):
+        for k in [-1,1]:
             Status[k] = []
 
         g = gradient(profile)
@@ -179,7 +189,7 @@ def epitaxy(profile):
 
         # print("Status[-1] = ", Status[-1])
 
-        for l in range(-1, 1, 1):
+        for l in [-1,1]:
             for element in Status[l]:
                 if (((element[1] + l) in keys) == False):
                     print("Deleting points:", element)

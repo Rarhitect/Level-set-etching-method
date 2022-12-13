@@ -89,7 +89,7 @@ def initialize(profile):
         for i in range(0, sizeY):
             for j in range(0, sizeX):
                 # profile[i][j] = sdf(i, j, edge)
-                profile[i][j] = (80 - (np.sqrt(3.0)*i + 1/0*j)/2.0)/sizefact
+                profile[i][j] = (80 - (np.sqrt(3.0)*i + 1.0*j)/2.0)/sizefact
                 # profile[i][j] = (i - 150)/sizefact
         
         #correct far-away layers

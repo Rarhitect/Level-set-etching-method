@@ -42,6 +42,6 @@ def putting_layers(profile):
 #     return [[i + 1, j], [i - 1, j], [i, j - 1], [i, j - 1]]
 
 def status_refresh(profile, i, j, k, Status):
-    for l in range(-1,1,1):
+    for l in [-1,1]:
         if (profile[i][j] >= (-0.5 + k + l)/sizefact and profile[i][j] < (0.5 + k + l)/sizefact):
             Status[l].append([[i, j], k])

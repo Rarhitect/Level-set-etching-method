@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as colors
 from matplotlib import cm  # This allows different color schemes
 
-sizefact = 20
+sizefact = 5
 sizeX = sizefact * 10
 sizeY = sizefact * 10
 

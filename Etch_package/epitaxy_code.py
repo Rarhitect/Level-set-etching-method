@@ -10,16 +10,17 @@ import time
 from PIL import Image
 
 ERR = 1e-15
-sizefact = 5
-sizeX = sizefact * 10
+sizefact = 10
+sizeX = sizefact * 8
 sizeY = sizefact * 10
 material = [[1] * sizeX for i in range(sizeY)]
 
-Gamma = 1
+Gamma = 3
+vel = 120.0 / 3600
 
-R100 = 5.1 / 3600 * 100  # micrometers/sec
-R110 = 9.78 / 3600 * 100  # micrometers/sec
-R111 = 6.0 / 3600 * 100  # micrometers/sec
+R100 = 5.1 * vel  # micrometers/sec
+R110 = 9.78 * vel  # micrometers/sec
+R111 = 6.0 * vel  # micrometers/sec
 
 v100 = [1, 0, 0] / norma([1, 0, 0])
 v110 = [1, 1, 0] / norma([1, 1, 0])
@@ -37,9 +38,9 @@ def gen_edges():
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]))
-            yp.append(- float(row[1]))
+            yp.append(float(row[1]))
     for k in range(len(xp)):
-        prfl.append([xp[k] * sizefact, yp[k] * sizefact])  # prfl points are in cell units
+        prfl.append([abs(xp[k] * sizefact - 0.96*sizefact), abs(sizeY - yp[k] * sizefact)])  # prfl points are in cell units
 
     # prfl is a set of points, we connect them by line segments, and find cells intersecting with the segments
 
@@ -90,20 +91,23 @@ def initialize(profile):
     except:
         for i in range(0, sizeY):
             for j in range(0, sizeX):
+                profile[i][j] = (i-50)/sizefact
                 # profile[i][j] = sdf(i, j, edge)
-                profile[i][j] = (30 - (np.sqrt(3.0) * i + 1.0 * j) / 2.0) / sizefact
+                # profile[i][j] = (30 - (np.sqrt(3.0) * i + 1.0 * j) / 2.0) / sizefact
                 # profile[i][j] = (i - 150)/sizefact
 
         with open("ini_epitaxy.json", "w") as outfile:
             json.dump(profile, outfile)
 
+number_of_der = 2
 
 def epitaxy(profile):
     initialize(profile)
 
     Status = dict()
     Layers = putting_layers(profile)
-    keys = [key for key in Layers]
+    for i in range(-number_of_der-1, number_of_der+2):
+        Status[i] = []
 
     # for i in keys:
     #     print("Layer[",i,"] = ", Layers[i])
@@ -114,22 +118,17 @@ def epitaxy(profile):
 
     ic = 0  # iteration counter
 
-    dt_default = 0.01  # time pace
-
     while (current_time < 30.0):
-        for k in [-1, 1]:
-            Status[k] = []
+
+        print("\nIteration %d" % (ic))
 
         g = gradient(profile)
         profile_next = copy.deepcopy(profile)
 
-        if (ic % 25 == 0):
-            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
+        if (ic % 1 == 0):
+            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic)) #
             frame = Image.open(f'epitaxy%04d.png' % (ic))
             frames.append(frame)
-
-        # for i in [-1, 0, 1]:
-        #     print("Layer[",i,"] = ", Layers[i])
 
         # sophisticated method for active set:
         dtime = []
@@ -138,98 +137,105 @@ def epitaxy(profile):
             V = np.array(V_F * g[i][j])
             alphavec = alpha(g, V, i, j)
             dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
-        if len(dtime) > 0:
-            print("dtime min/max: %g/%g" % (min(dtime), max(dtime)))
-            dt = min(dtime)
-        else:
-            dt = dt_default
-
-        dt_default = dt
+        dt = min(dtime)
 
         if (current_time + dt > 30.0):
-            dt = 30 - current_time
+            dt = 30.0 - current_time
         print("dt now is ", dt, "sec")
 
-        for k in range(1, -5, -1):  # [1, 0, -1]:
-            dphiminmax = [1000, -1000]
-            gradminmax = [[1000, 1000], [-1000, -1000]]
-            for [i, j] in Layers[k]:
-                gradminmax = [
-                    [
-                        min(gradminmax[0][0], g[i][j][0]),
-                        min(gradminmax[0][1], g[i][j][1]),
-                    ],
-                    [
-                        max(gradminmax[1][0], g[i][j][0]),
-                        max(gradminmax[1][1], g[i][j][1]),
-                    ],
-                ]
+        # active set processing:
+        for [i, j] in Layers[0]:
 
-                V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
-                V = np.array(V_F * g[i][j])
-                alphavec = alpha(g, V, i, j)
-                H0 = V_F  # H0 = scalar product (V * g)
-                # visc = - Gamma * (
-                #        alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
-                #    1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
-                visc = 0
-                d_phi = + max(0, H0 + visc) * dt
+            V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
+            V = np.array(V_F * g[i][j])
+            alphavec = alpha(g, V, i, j)
+            H0 = V_F  # H0 = scalar product (V * g)
+            visc = - Gamma * (
+                   alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
+               1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
+            # visc = 0
+            d_phi = + max(0, H0 + visc) * dt
 
-                dphiminmax = [min(dphiminmax[0], d_phi), max(dphiminmax[1], d_phi)]
-
-                profile_next[i][j] = profile[i][j] + d_phi
-                status_refresh(profile_next, i, j, k, Status)
-            # print("\n")
-
-            # print("layer %d d_phi min/max: %g/%g" % (k, dphiminmax[0], dphiminmax[1]))
-            # print("layer %d grad components min/max: [%g/%g,%g/%g]" % (
-            # k, gradminmax[0][0], gradminmax[1][0], gradminmax[0][1], gradminmax[1][1]))
+            profile_next[i][j] = profile[i][j] + d_phi
+            if profile_next[i][j] <= -0.5/sizefact:
+                Status[-1].append([[i, j], 0])
+            if profile_next[i][j] > 0.5/sizefact:
+                Status[1].append([[i, j], 0])
 
         profile = copy.deepcopy(profile_next)
 
-        # simple method for not active set:
-        for k in range(2, max(keys) + 1):
+        # non-active set processing:
+        for k in range(1, number_of_der+1):
             for [i, j] in Layers[k]:
-                nbrlst = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
+                neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
                           [i, max(j - 1, 0)]]
-                diagnbrlst = [[min(i + 1, sizeY - 1), min(j + 1, sizeX - 1)], [max(i - 1, 0), max(j - 1, 0)],
+                for dot in neighbors:
+                    if (dot in Layers[k-1]) == False:
+                        neighbors.remove(dot)
+
+                if len(neighbors) == 0:
+                    Layers[k].remove([i, j])
+                    if k != number_of_der:
+                        Layers[k+1].append([i, j])
+                    continue
+
+                profile[i][j] = min([profile[l][m] + 1.0/sizefact for [l,m] in neighbors])
+
+                if profile[i][j] <= (-0.5+k)/sizefact:
+                    Status[k-1].append([[i,j], k])
+                if profile[i][j] > (0.5+k)/sizefact:
+                    Status[k+1].append([[i,j], k])
+
+        for k in range(-1, -number_of_der-1, -1):
+            for [i, j] in Layers[k]:
+                neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
+                             [i, max(j - 1, 0)]]
+                diag_neighbors = [[min(i + 1, sizeY - 1), min(j + 1, sizeX - 1)], [max(i - 1, 0), max(j - 1, 0)],
                               [max(i - 1, 0), min(j + 1, sizeX - 1)], [min(i + 1, sizeY - 1), max(j - 1, 0)]]
 
-                from_nbrprfl = [profile[i][j] + 1.0 / sizefact for [i, j] in nbrlst]
-                from_diagnbrprfl = [profile[i][j] + np.sqrt(2.0) / sizefact for [i, j] in diagnbrlst]
+                for dot in neighbors:
+                    if (dot in Layers[k+1]) == False:
+                        neighbors.remove(dot)
+                for dot in diag_neighbors:
+                    if (dot in Layers[k+1]) == False:
+                        diag_neighbors.remove(dot)
 
-                profile_next[i][j] = min(from_nbrprfl + from_diagnbrprfl)
-            for [i, j] in Layers[k]:
-                profile[i][j] = profile_next[i][j]
-                status_refresh(profile, i, j, k, Status)
+                if len(neighbors) == 0 and len(diag_neighbors) == 0:
+                    Layers[k].remove([i, j])
+                    if k != -number_of_der:
+                        Layers[k-1].append([i, j])
+                    continue
 
-        for k in range(-5, min(keys) - 1, -1):
-            for [i, j] in Layers[k]:
-                nbrlst = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
-                          [i, max(j - 1, 0)]]
-                diagnbrlst = [[min(i + 1, sizeY - 1), min(j + 1, sizeX - 1)], [max(i - 1, 0), max(j - 1, 0)],
-                              [max(i - 1, 0), min(j + 1, sizeX - 1)], [min(i + 1, sizeY - 1), max(j - 1, 0)]]
+                profile[i][j] = max(max([profile[l][m] - 1.0/sizefact for [l,m] in neighbors]),
+                                   max([profile[l][m] - np.sqrt(2.0)/sizefact for [l,m] in diag_neighbors]))
 
-                from_nbrprfl = [profile[i][j] - 1.0 / sizefact for [i, j] in nbrlst]
-                from_diagnbrprfl = [profile[i][j] - np.sqrt(2.0) / sizefact for [i, j] in diagnbrlst]
+                if profile[i][j] <= (-0.5+k)/sizefact:
+                    Status[k-1].append([[i,j], k])
+                if profile[i][j] > (0.5+k)/sizefact:
+                    Status[k+1].append([[i,j], k])
 
-                profile_next[i][j] = max(
-                    from_nbrprfl + from_diagnbrprfl)  # + from_sndnbrprfl + from_snddiagnbrprfl + from_sndsemidiagnbrprfl
+        print("Status lists = ", Status)
+        print("Layers = ", Layers)
 
-            for [i, j] in Layers[k]:
-                profile[i][j] = profile_next[i][j]
-                status_refresh(profile, i, j, k, Status)
-
-        for l in [-1, 1]:
-            for element in Status[l]:
-                if (((element[1] + l) in keys) == False):
-                    print("Deleting points:", element)
-                    Layers[element[1]].remove(element[0])
+        # refreshing all the layers and status lists:
+        for i in range(-number_of_der, number_of_der+1):
+            for elem in Status[i]:
+                if i == number_of_der+1 or i == -number_of_der-1:
+                    print("Deleting points")
+                    Status[i].remove(elem)
+                    Layers[elem[1]].remove(elem[0])
                 else:
-                    Layers[element[1] + l].append(element[0])
-                    Layers[element[1]].remove(element[0])
+                    Layers[elem[1]].remove(elem[0])
+                    Layers[i].append(elem[0])
 
-        print("Iteration %d" % (ic))
+                neighbors = [[min(elem[0][0] + 1, sizeY - 1), elem[0][1]],
+                             [max(elem[0][0] - 1, 0), elem[0][1]], [elem[0][0], min(elem[0][1] + 1, sizeX - 1)],
+                             [elem[0][0], max(elem[0][1] - 1, 0)]]
+                for dot in neighbors:
+
+
+            # Status[i].clear()
+
 
         current_time += dt
         print("Current time: ", current_time)
@@ -257,5 +263,4 @@ program_start = time.time()
 final_silicon = epitaxy(material)
 
 print("\n", '================= FINISH =================', "\n")
-# heatmap(final_silicon, "final_silicon.png")
 print("Total work: %s seconds" % (time.time() - program_start))

@@ -3,8 +3,8 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 5
-sizeX = sizefact * 10
+sizefact = 10
+sizeX = sizefact * 8
 sizeY = sizefact * 10
 
 # def numerics_set_sizefact(sfact,s):
@@ -18,7 +18,7 @@ def sdf(i, j, edge): # signed-distance function in nm scale
     normals = []
     kmin=0
     minvec = [0.0, 0.0]
-    mindist = 50.0 # * sizefact
+    mindist = np.sqrt((sizeX/sizefact)**2 + (sizeY/sizefact)**2) # * sizefact
     for k in range(len(edge)):
         vec = [edge[k][0] - i, edge[k][1] - j]
         dist = norm(vec) / sizefact
@@ -42,14 +42,14 @@ def sdf(i, j, edge): # signed-distance function in nm scale
     return mindist * sign
 
 
-def minsmooth(i, j, edge):
-    valij = min(distance(i, j, edge))
-    # valu = min(distance(i - 1, j, edge))
-    # vald = min(distance(i + 1, j, edge))
-    # vall = min(distance(i, j - 1, edge))
-    # valr = min(distance(i, j + 1, edge))
-
-    return valij # + (1.0 / 8.0) * (valu + vald + vall + valr)
+# def minsmooth(i, j, edge):
+#     valij = min(distance(i, j, edge))
+#     # valu = min(distance(i - 1, j, edge))
+#     # vald = min(distance(i + 1, j, edge))
+#     # vall = min(distance(i, j - 1, edge))
+#     # valr = min(distance(i, j + 1, edge))
+#
+#     return valij # + (1.0 / 8.0) * (valu + vald + vall + valr)
 
 def dleft(profile, i, j, h):
     jnb = max(0, j - 1)
@@ -84,10 +84,10 @@ def gradient(profile): # derivative in units nm over nm
     g = [[[0, 0]] * sizeX for i in range(sizeY)]
     for i in range(0, sizeY):
         for j in range(0, sizeX):
-            up = max(0, i - 1)
-            down = min(sizeY - 1, i + 1)
-            left = min(0, j - 1)
-            right = min(sizeX - 1, j + 1)
+            # up = max(0, i - 1)
+            # down = min(sizeY - 1, i + 1)
+            # left = min(0, j - 1)
+            # right = min(sizeX - 1, j + 1)
 
             dery =  fullidiff(profile, i, j, h) # 1.0 / 2.0 *
             derx =  fulljdiff(profile, i, j, h) # 1.0 / 2.0 *
@@ -97,7 +97,7 @@ def gradient(profile): # derivative in units nm over nm
                 dery
             ]
 
-            g[i][j] = g[i][j] / (norm(g[i][j]) + ERR)
+            g[i][j] /= (norm(g[i][j]) + ERR)
 
     return g
 

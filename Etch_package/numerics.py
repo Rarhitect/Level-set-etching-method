@@ -3,9 +3,9 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 10
-sizeX = sizefact * 8
-sizeY = sizefact * 10
+sizefact = 3
+sizeX = sizefact * 50
+sizeY = sizefact * 50
 
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size
@@ -41,16 +41,6 @@ def sdf(i, j, edge): # signed-distance function in nm scale
 
     return mindist * sign
 
-
-# def minsmooth(i, j, edge):
-#     valij = min(distance(i, j, edge))
-#     # valu = min(distance(i - 1, j, edge))
-#     # vald = min(distance(i + 1, j, edge))
-#     # vall = min(distance(i, j - 1, edge))
-#     # valr = min(distance(i, j + 1, edge))
-#
-#     return valij # + (1.0 / 8.0) * (valu + vald + vall + valr)
-
 def dleft(profile, i, j, h):
     jnb = max(0, j - 1)
     return (profile[i][jnb+1] - profile[i][jnb]) / h
@@ -84,13 +74,9 @@ def gradient(profile): # derivative in units nm over nm
     g = [[[0, 0]] * sizeX for i in range(sizeY)]
     for i in range(0, sizeY):
         for j in range(0, sizeX):
-            # up = max(0, i - 1)
-            # down = min(sizeY - 1, i + 1)
-            # left = min(0, j - 1)
-            # right = min(sizeX - 1, j + 1)
 
-            dery =  fullidiff(profile, i, j, h) # 1.0 / 2.0 *
-            derx =  fulljdiff(profile, i, j, h) # 1.0 / 2.0 *
+            dery =  fullidiff(profile, i, j, h)
+            derx =  fulljdiff(profile, i, j, h)
 
             g[i][j] = [
                 derx,
@@ -164,22 +150,3 @@ def alpha(gradient, etch_rate, i, j):
                 + etch_rate * normal[1])
 
     return alpha_array
-
-def alpha_elementary(gradient, etch_rate, i, j):
-
-    alpha_array = [0, 0]
-
-    normal = gradient[i][j]
-
-    alpha_array[0] = norm(etch_rate * normal[0])
-
-    alpha_array[1] = norm(etch_rate * normal[1])
-
-    return alpha_array
-
-# def distance(i, j, edge):
-#     array_of_distances = [0 for ii in range(len(edge))]
-#     for k in range(len(edge)):
-#         array_of_distances[k] = np.sqrt(
-#             (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
-#     return array_of_distances

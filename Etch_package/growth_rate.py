@@ -162,7 +162,7 @@ def symmetry(n):
     else:
         return n
 
-vel = 120.0 / 3600
+vel = 300.0 / 3600
 
 R100 = 5.1 * vel # micrometers/sec
 R110 = 9.78 * vel # micrometers/sec

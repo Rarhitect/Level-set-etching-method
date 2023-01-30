@@ -1,8 +1,8 @@
 import numpy as np
 
-sizefact = 10
-sizeX = sizefact * 8
-sizeY = sizefact * 10
+sizefact = 3
+sizeX = sizefact * 50
+sizeY = sizefact * 50
 
 number_of_der = 2
 

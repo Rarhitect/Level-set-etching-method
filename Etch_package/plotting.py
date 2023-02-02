@@ -3,9 +3,9 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as colors
 from matplotlib import cm  # This allows different color schemes
 
-sizefact = 3
-sizeX = sizefact * 50
-sizeY = sizefact * 50
+sizefact = 10
+sizeX = sizefact * 8
+sizeY = sizefact * 10
 
 # def plotting_set_sizefact(sfact,s):
 #     global sizefact,size

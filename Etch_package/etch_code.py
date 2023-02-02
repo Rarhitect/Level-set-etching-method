@@ -12,11 +12,10 @@ ERR = 1e-15
 
 # global parameters
 Gamma = 3
-sizefact = 3
+sizefact = 2
 sizeX = sizefact * 50
 sizeY = sizefact * 50
 material = [[1] * sizeX for i in range(sizeY)]
-label = [[0] * sizeX for i in range(sizeY)]
 
 # numerics_set_sizefact(sizefact, size)
 # plotting_set_sizefact(sizefact, size)
@@ -83,9 +82,9 @@ def initialize(profile):
     except:
         for i in range(0, sizeY):
             for j in range(0, sizeX):
-                # profile[i][j] = sdf(i, j, edge)
+                profile[i][j] = sdf(i, j, edge)
                 # profile[i][j] = (200 - (i+j))/sizefact
-                profile[i][j] = (i - 50)/sizefact
+                # profile[i][j] = (i - 25)/sizefact
 
         with open("ini_profile.json","w") as outfile:
             json.dump(profile,outfile)
@@ -128,7 +127,7 @@ def fault(layer):
     # print(res_list)
     return error / num_of_points
 
-def etch(profile, label):
+def etch(profile):
     # start = time.time()
     # initialize(profile)
     #
@@ -245,10 +244,10 @@ def etch(profile, label):
 
     Status = dict()
     Layers = putting_layers(profile)
-    for i in range(-number_of_der-1, number_of_der + 2):
-        Status[i] = []
+    for lvl in [-3, -2, -1, 1, 2, 3]:
+        Status[lvl] = []
 
-    current_time = 0
+    current_time = 0.0
 
     frames = []
 
@@ -259,14 +258,14 @@ def etch(profile, label):
         print("\nIteration %d" % (ic))
 
         g = gradient(profile)
-        profile_next = copy.deepcopy(profile)
 
-        if (ic % 1 == 0):
+        # Saving frames:
+        if (ic % 15 == 0):
             heatmap(Layers[-1], Layers[0], Layers[1], profile, "silicon%04d.png" % (ic))  #
             frame = Image.open(f'silicon%04d.png' % (ic))
             frames.append(frame)
 
-        # sophisticated method for active set:
+        # Calculating time step:
         dtime = []
         for [i, j] in Layers[0]:
             V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
@@ -278,175 +277,99 @@ def etch(profile, label):
             dt = 30.0 - current_time
         print("dt =", dt, "sec")
 
-        # active set processing:
+        # Active set processing:
+        profile_next = copy.deepcopy(profile)
+
         for [i, j] in Layers[0]:
+            # print("Point [%d, %d] = %f has neighbour [%d, %d] = %f" % (i, j, profile[i][j], max(i - 1, 0), j, profile[max(i - 1, 0)][j]))
             V = np.array(etch_rate(g[i][j][0], g[i][j][1]))
+            # V = 25*g[i][j]
             alphavec = alpha(g, V, i, j)
             H0 = V[0]*g[i][j][0] + V[1]*g[i][j][1]  # H0 = scalar product (V * g)
             visc = - Gamma * (
                     alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
                 1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
+            # visc = 0
             d_phi = - max(0, H0 + visc) * dt
-
+            # print("profile[%d][%d] = %f and has d_phi = %f" % (i, j, profile[i][j], d_phi))
             profile_next[i][j] = profile[i][j] + d_phi
-            if profile_next[i][j] <= -0.5 / sizefact:
-                Status[-1].append([[i, j], 0])
-            if profile_next[i][j] > 0.5 / sizefact:
-                Status[1].append([[i, j], 0])
+
+            status_refresh(profile_next, i, j, 0, Status)
 
         profile = copy.deepcopy(profile_next)
 
-        # Updating Layer1:
+        # Simple updating Layers plus:
         profile_next = copy.deepcopy(profile)
-        for [i, j] in Layers[1]:
-            neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
-                         [i, max(j - 1, 0)]]
-            for dot in neighbors:
-                if (dot in Layers[0]) == False:
-                    neighbors.remove(dot)
+        for k in [1,2]:
+            for [i, j] in Layers[k]:
+                neighbors = [ [min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
+                             [i, max(j - 1, 0)] ]
+                diag_neighbors = [ [max(0, i-1), max(0, j-1)], [max(0, i-1), min(sizeX-1, j+1)],
+                                   [min(sizeY-1, i+1), max(0, j-1)], [min(sizeY-1, i+1), min(sizeX-1, j+1)] ]
+                # POSSIBLY, IT'S WORTH RELYING ON THE PREVIOUS LAYER!!!
+                profile_next[i][j] = min(min([profile[l][m] + 1.0/sizefact for [l, m] in neighbors]),
+                                         min([profile[p][q] + np.sqrt(2.0)/sizefact for [p, q] in diag_neighbors]))
 
-            if len(neighbors) == 0:
-                Status[2].append([[i, j], 1])
-            else:
-                profile_next[i][j] = min([profile[l][m] + 1.0 / sizefact for [l, m] in neighbors])
+                if k == 2:
+                    print("point [%d,%d] = %f -> %f; neighbor_up [%d, %d] = %f -> %f; neighbor_down [%d, %d] = %f -> %f" %
+                          (i,j,profile[i][j], profile_next[i][j], max(i-1, 0), j, profile[max(i-1,0)][j],
+                           profile_next[max(i-1,0)][j], min(i+1, sizeY-1), j,
+                           profile[min(i+1, sizeY-1)][j], profile_next[min(i+1, sizeY-1)][j]))
+                # print("phi_before =", profile[i][j], "phi_after =", profile_next[i][j], "upper neighbor =", profile[max(i-1,0)][j])
+                status_refresh(profile_next, i, j, k, Status)
+            profile = copy.deepcopy(profile_next)
 
-                if profile_next[i][j] <= (0.5) / sizefact:
-                    Status[0].append([[i, j], 1])
-                if profile_next[i][j] > (1.5) / sizefact:
-                    Status[2].append([[i, j], 1])
 
-        profile = copy.deepcopy(profile_next)
-
-        # Updating Layer-1:
+        # Simple updating Layers minus:
         profile_next = copy.deepcopy(profile)
-        for [i, j] in Layers[-1]:
-            neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
-                         [i, max(j - 1, 0)]]
-            for dot in neighbors:
-                if (dot in Layers[0]) == False:
-                    neighbors.remove(dot)
+        for k in [-1,-2]:
+            for [i, j] in Layers[k]:
+                neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
+                             [i, max(j - 1, 0)]]
+                diag_neighbors = [[max(0, i - 1), max(0, j - 1)], [max(0, i - 1), min(sizeX - 1, j + 1)],
+                                  [min(sizeY - 1, i + 1), max(0, j - 1)], [min(sizeY - 1, i + 1), min(sizeX - 1, j + 1)]]
+                # POSSIBLY, IT'S WORTH RELYING ON THE PREVIOUS LAYER!!!
+                profile_next[i][j] = max(max([profile[l][m] - 1.0 / sizefact for [l, m] in neighbors]),
+                                         max([profile[l][m] - np.sqrt(2.0) / sizefact for [l, m] in diag_neighbors]))
+                status_refresh(profile_next, i, j, k, Status)
+            profile = copy.deepcopy(profile_next)
 
-            if len(neighbors) == 0:
-                Status[-2].append([[i, j], -1])
-            else:
-                profile_next[i][j] = max([profile[l][m] - 1.0 / sizefact for [l, m] in neighbors])
+        # for l in [1,2,3]:
+        #     print("Status[%d] = " %(l), Status[l])
 
-                if profile_next[i][j] < (-1.5) / sizefact:
-                    Status[-2].append([[i, j], -1])
-                if profile_next[i][j] >= (-0.5) / sizefact:
-                    Status[0].append([[i, j], -1])
-
-        profile  = copy.deepcopy(profile_next)
-
-        # Updating Layer2:
-        profile_next = copy.deepcopy(profile)
-        for [i, j] in Layers[2]:
-            neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
-                         [i, max(j - 1, 0)]]
-            for dot in neighbors:
-                if (dot in Layers[1]) == False:
-                    neighbors.remove(dot)
-
-            if len(neighbors) == 0:
-                Status[3].append([[i, j], 2])
-                label[i][j] = 3
-                print("this is: ", [i, j])
-                profile_next[i][j] += 1.0 / sizefact
-            else:
-                profile_next[i][j] = min([profile[l][m] + 1.0 / sizefact for [l, m] in neighbors])
-
-                if profile_next[i][j] <= (1.5) / sizefact:
-                    Status[1].append([[i, j], 2])
-                if profile_next[i][j] > (2.5) / sizefact:
-                    Status[3].append([[i, j], 2])
-                    label[i][j] = 3
-                    print("this is: ", [i, j])
-        profile = copy.deepcopy(profile_next)
-
-        # Updating Layer-2:
-        profile_next = copy.deepcopy(profile)
-        for [i, j] in Layers[-2]:
-            neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
-                         [i, max(j - 1, 0)]]
-            for dot in neighbors:
-                if (dot in Layers[-1]) == False:
-                    neighbors.remove(dot)
-
-            if len(neighbors) == 0:
-                Status[-3].append([[i, j], -2])
-                label[i][j] = -3
-                profile_next[i][j] -= 1.0 / sizefact
-            else:
-                profile_next[i][j] = max([profile[l][m] - 1.0 / sizefact for [l, m] in neighbors])
-
-                if profile_next[i][j] < (-2.5) / sizefact:
-                    Status[-3].append([[i, j], -2])
-                    label[i][j] = -3
-                if profile_next[i][j] >= (-1.5) / sizefact:
-                    Status[-1].append([[i, j], -2])
-
-        profile = copy.deepcopy(profile_next)
+        print("Before change Layer[2] =", Layers[2])
 
         # Dealing with changing status:
-        for dot in Status[0]:
-            Layers[0].append(dot[0])
-            Layers[dot[1]].remove(dot[0])
-            label[dot[0][0]][dot[0][1]] = 0
-        Status[0].clear()
+        for l in [-2, -1, 1, 2]:
+            for elem in Status[l]:
+                if abs(elem[1]+l) > number_of_der:
+                    Layers[elem[1]].remove(elem[0])
+                else:
+                    Layers[elem[1]+l].append(elem[0])
+                    Layers[elem[1]].remove(elem[0])
 
-        for dot in Status[1]:
-            Layers[1].append(dot[0])
-            Layers[dot[1]].remove(dot[0])
-            neighbors = [[min(dot[0][0] + 1, sizeY - 1), dot[0][1]], [max(dot[0][0] - 1, 0), dot[0][1]],
-                         [dot[0][0], min(dot[0][1] + 1, sizeX - 1)], [dot[0][0], max(dot[0][1] - 1, 0)]]
-            for [l, m] in neighbors:
-                if label[l][m] == 3:
-                    profile[l][m] = profile[dot[0][0]][dot[0][1]] + 1.0 / sizefact
-                    Status[2].append([[l, m], 3])
-                    Status[3].remove([[l, m], 2])
-            label[dot[0][0]][dot[0][1]] = 1
-        Status[1].clear()
+                if elem[1]+l == -1:
+                    i = elem[0][0]
+                    j = elem[0][1]
+                    neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
+                                 [i, max(j - 1, 0)]]
+                    for [p, q] in neighbors:
+                        if profile[p][q] <= -2.5 / sizefact:
+                            profile[p][q] = profile[i][j] - 1.0 / sizefact
+                            Layers[-2].append([p, q])
 
-        for dot in Status[-1]:
-            Layers[-1].append(dot[0])
-            Layers[dot[1]].remove(dot[0])
-            neighbors = [[min(dot[0][0] + 1, sizeY - 1), dot[0][1]], [max(dot[0][0] - 1, 0), dot[0][1]],
-                         [dot[0][0], min(dot[0][1] + 1, sizeX - 1)], [dot[0][0], max(dot[0][1] - 1, 0)]]
-            for [l, m] in neighbors:
-                if label[l][m] == -3:
-                    profile[l][m] = profile[dot[0][0]][dot[0][1]] - 1.0 / sizefact
-                    Status[-2].append([[l, m], -3])
-                    Status[-3].remove([[l, m], -2])
-            label[dot[0][0]][dot[0][1]] = -1
-        Status[-1].clear()
+                if elem[1]+l == 1:
+                    i = elem[0][0]
+                    j = elem[0][1]
+                    neighbors = [[min(i + 1, sizeY - 1), j], [max(i - 1, 0), j], [i, min(j + 1, sizeX - 1)],
+                                 [i, max(j - 1, 0)]]
+                    for [p, q] in neighbors:
+                        if profile[p][q] >= 2.5 / sizefact:
+                            profile[p][q] = profile[i][j] + 1.0 / sizefact
+                            Layers[2].append([p, q])
+            Status[l].clear()
 
-        for dot in Status[2]:
-            if dot[1] == 3:
-                Layers[2].append(dot[0])
-                label[dot[0][0]][dot[0][1]] = 2
-            else:
-                Layers[2].append(dot[0])
-                Layers[dot[1]].remove(dot[0])
-                label[dot[0][0]][dot[0][1]] = 2
-        Status[2].clear()
-
-        for dot in Status[-2]:
-            if dot[1] == -3:
-                Layers[-2].append(dot[0])
-                label[dot[0][0]][dot[0][1]] = -2
-            else:
-                Layers[-2].append(dot[0])
-                Layers[dot[1]].remove(dot[0])
-                label[dot[0][0]][dot[0][1]] = -2
-        Status[-2].clear()
-
-        for dot in Status[3]:
-            Layers[2].remove(dot[0])
-        Status[3].clear()
-
-        for dot in Status[-3]:
-            Layers[-2].remove(dot[0])
-        Status[-3].clear()
+        print("After change Layer[1] =", Layers[1])
 
         current_time += dt
         print("Current time: ", current_time)
@@ -456,7 +379,6 @@ def etch(profile, label):
         heatmap(Layers[-1], Layers[0], Layers[1], profile, "final_silicon.png")
         frame = Image.open(f'final_silicon.png')
         frames.append(frame)
-        # print('Error =', fault(Layers[0]) * 100, '%')
 
     frames[0].save(
         'etch_evolution.gif',
@@ -499,7 +421,7 @@ def etch(profile, label):
 
 print("\n", '================ STARTING ===============', "\n")
 program_start = time.time()
-final_silicon = etch(material, label)
+final_silicon = etch(material)
 
 print("\n", '================= FINISH =================', "\n")
 # heatmap(final_silicon, "final_silicon.png")

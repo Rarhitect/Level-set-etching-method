@@ -12,7 +12,7 @@ ERR = 1e-15
 
 # global parameters
 Gamma = 3
-sizefact = 2
+sizefact = 3
 sizeX = sizefact * 50
 sizeY = sizefact * 50
 material = [[1] * sizeX for i in range(sizeY)]

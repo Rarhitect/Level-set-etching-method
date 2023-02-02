@@ -3,9 +3,9 @@ import numpy as np
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 10
-sizeX = sizefact * 8
-sizeY = sizefact * 10
+sizefact = 3
+sizeX = sizefact * 50
+sizeY = sizefact * 50
 
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size

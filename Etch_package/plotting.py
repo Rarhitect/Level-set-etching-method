@@ -1,11 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.colors as colors
-from matplotlib import cm  # This allows different color schemes
 
-sizefact = 3
-sizeX = sizefact * 50
-sizeY = sizefact * 50
+sizefact = 10
+sizeX = sizefact * 10
+sizeY = sizefact * 18
 
 # def plotting_set_sizefact(sfact,s):
 #     global sizefact,size
@@ -99,14 +98,15 @@ def heatmap(L_1, L0, L1, profile, fname="plot.png"):
 
     fig, ax = plt.subplots()
 
-    bounds = np.array([-40, -20, -10.0, -5, -2.0, -0.5, 0.5, 2.0, 5, 10.0, 20, 40])
+    bounds = np.array([-10, -5, -2.5, -1.25, -0.5, -0.125, 0.125, 0.5, 1.25, 2.5, 5, 10])
     nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
     im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
 
-    ax.plot(L_1_x, L_1_y, 'b.')
-    ax.plot(L1_x, L1_y, 'r.')
-    ax.plot(L0_x, L0_y, 'g.')
-    # ax.plot(100, 100, 'b^')
+    ax.plot(L1_x, L1_y, 'r.', markersize=1)
+
+    ax.plot(L0_x, L0_y, 'g.', markersize=1)
+
+    ax.plot(L_1_x, L_1_y, 'b.', markersize=1)
 
     # Add a scale bar
 
@@ -115,35 +115,21 @@ def heatmap(L_1, L0, L1, profile, fname="plot.png"):
     plt.savefig(fname)
     plt.close(fig)
 
-def heatmap_0(profile, fname="plot.png"):
-    # L0_x = []
-    # L0_y = []
-    # for element in L0:
-    #     L0_x.append(element[1])
-    #     L0_y.append(element[0])
-    #
-    # L1_x = []
-    # L1_y = []
-    # for element in L1:
-    #     L1_x.append(element[1])
-    #     L1_y.append(element[0])
-    #
-    # L_1_x = []
-    # L_1_y = []
-    # for element in L_1:
-    #     L_1_x.append(element[1])
-    #     L_1_y.append(element[0])
+def heatmap_0(ret, profile, fname="plot.png"):
+    L0 = ret
+    L0_x = []
+    L0_y = []
+    for element in L0:
+        L0_x.append(element[1])
+        L0_y.append(element[0])
 
     fig, ax = plt.subplots()
 
-    bounds = np.array([-40, -20, -10.0, -5, -2.0, -0.5, 0.5, 2.0, 5, 10.0, 20, 40])
+    bounds = np.array([-10, -5, -2.5, -1.25, -0.5, -0.125, 0.125, 0.5, 1.25, 2.5, 5, 10])
     nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
     im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
 
-    # ax.plot(L_1_x, L_1_y, 'b.')
-    # ax.plot(L1_x, L1_y, 'r.')
-    # ax.plot(L0_x, L0_y, 'g.')
-    # ax.plot(100, 100, 'b^')
+    ax.plot(L0_x, L0_y, 'g.')
 
     # Add a scale bar
 

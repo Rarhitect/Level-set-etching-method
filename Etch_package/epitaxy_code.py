@@ -1,18 +1,16 @@
-from numerics import *
 from plotting import *
 from narrow_band import *
 from growth_rate import *
+from initialisation import *
 import numpy as np
 import copy
-import json
-import csv
 import time
 from PIL import Image
 
 ERR = 1e-15
 sizefact = 10
-sizeX = sizefact * 8
-sizeY = sizefact * 10
+sizeX = sizefact * 10
+sizeY = sizefact * 18
 material = [[1] * sizeX for i in range(sizeY)]
 
 Gamma = 3
@@ -29,75 +27,9 @@ v111 = [1, 1, 1] / norma([1, 1, 1])
 B = 0.7
 h_T = 0.5
 
-def gen_edges():
-    prfl = []
-    xp = []
-    yp = []
-    with open('growth_task.csv') as csvfile:
-        final_profile_reader = csv.reader(csvfile)
-        for row in final_profile_reader:
-            xp.append(float(row[0]))
-            yp.append(float(row[1]))
-    for k in range(len(xp)):
-        prfl.append([abs(xp[k] * sizefact - 0.96*sizefact), abs(sizeY - yp[k] * sizefact)])  # prfl points are in cell units
-
-    # prfl is a set of points, we connect them by line segments, and find cells intersecting with the segments
-
-    ret = []
-
-    # iterate over segments, number of segments is number of points - 1
-    for n in range(len(prfl) - 1):
-        # segment start and segment end in cell units
-        xstart = prfl[n][0]
-        ystart = prfl[n][1]
-
-        xend = prfl[n + 1][0]
-        yend = prfl[n + 1][1]
-
-        # segment equation is y = alpha * x + beta
-        alpha = (yend - ystart) / (xend - xstart + ERR)
-
-        # length of the segment in cell units
-        dS = np.sqrt((xend - xstart) ** 2 + (yend - ystart) ** 2)
-
-        # traverse the segment from 0 to dS with a step equal to one cell size
-        s = 0
-        delta_s = 1.0
-        sign_dx = np.sign(xend - xstart)
-
-        x = xstart
-        y = ystart
-        while (s < dS):
-            s += delta_s
-            ret.append([round(y), round(x)])
-            x = x + sign_dx * delta_s / np.sqrt(alpha ** 2 + 1)
-            y = y + sign_dx * alpha * delta_s / np.sqrt(alpha ** 2 + 1)
-
-    return ret
-
-edge = gen_edges()
-
-
-def initialize(profile):
-    try:
-        with open("ini_epitaxy.json", "r") as openfile:
-            profile_j = json.load(openfile)
-            for i in range(0, sizeY):
-                for j in range(0, sizeX):
-                    profile[i][j] = profile_j[i][j]
-            # profile = copy.deepcopy(profile_j)
-    except:
-        for i in range(0, sizeY):
-            for j in range(0, sizeX):
-                # profile[i][j] = (i-50)/sizefact
-                profile[i][j] = sdf(i, j, edge)
-                # profile[i][j] = (30 - (np.sqrt(3.0) * i + 1.0 * j) / 2.0) / sizefact
-                # profile[i][j] = (i - 150)/sizefact
-
-        with open("ini_epitaxy.json", "w") as outfile:
-            json.dump(profile, outfile)
-
 number_of_der = 2
+
+# ret = gen_edges()
 
 def epitaxy(profile):
     initialize(profile)
@@ -115,14 +47,12 @@ def epitaxy(profile):
 
     while (current_time < 30.0):
 
-        label = [[0] * sizeX for i in range(sizeY)]
-
         print("\nIteration %d" % (ic))
 
         g = gradient(profile)
 
         if (ic % 10 == 0):
-            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic)) #
+            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'epitaxy%04d.png' % (ic))
             frames.append(frame)
 
@@ -169,10 +99,25 @@ def epitaxy(profile):
                                   [min(sizeY - 1, i + 1), max(0, j - 1)],
                                   [min(sizeY - 1, i + 1), min(sizeX - 1, j + 1)]]
 
+
                 # POSSIBLY, IT'S WORTH RELYING ON THE PREVIOUS LAYER!!!
 
-                profile_next[i][j] = min(min([profile[l][m] + 1.0 / sizefact for [l, m] in neighbors]),
-                                         min([profile[p][q] + np.sqrt(2.0) / sizefact for [p, q] in diag_neighbors]))
+                neigh_copy = copy.deepcopy(neighbors)
+                diag_copy = copy.deepcopy(diag_neighbors)
+
+                for elem in neighbors:
+                    if elem in Layers[k - 1] == False:
+                        neigh_copy.remove(elem)
+                        Status[-1].append([i, j], k)
+                for elem in diag_neighbors:
+                    if elem in Layers[k - 1] == False:
+                        diag_copy.remove(elem)
+                        Status[-1].append([i, j], k)
+
+                #=================
+
+                profile_next[i][j] = min(min([profile[l][m] + 1.0 / sizefact for [l, m] in neigh_copy]),
+                                         min([profile[p][q] + np.sqrt(2.0) / sizefact for [p, q] in diag_copy]))
 
                 # print("phi_before =", profile[i][j], "phi_after =", profile_next[i][j], "upper neighbor =", profile[max(i-1,0)][j])
                 status_refresh(profile_next, i, j, k, Status)
@@ -190,15 +135,28 @@ def epitaxy(profile):
 
                 # POSSIBLY, IT'S WORTH RELYING ON THE PREVIOUS LAYER!!!
 
-                profile_next[i][j] = max(max([profile[l][m] - 1.0 / sizefact for [l, m] in neighbors]),
-                                         max([profile[l][m] - np.sqrt(2.0) / sizefact for [l, m] in diag_neighbors]))
+                neigh_copy = copy.deepcopy(neighbors)
+                diag_copy = copy.deepcopy(diag_neighbors)
+
+                for elem in neighbors:
+                    if elem in Layers[k + 1] == False:
+                        neigh_copy.remove(elem)
+                        Status[1].append([i, j], k)
+                for elem in diag_neighbors:
+                    if elem in Layers[k + 1] == False:
+                        diag_copy.remove(elem)
+                        Status[1].append([i, j], k)
+
+                profile_next[i][j] = max(max([profile[l][m] - 1.0 / sizefact for [l, m] in neigh_copy]),
+                                         max([profile[l][m] - np.sqrt(2.0) / sizefact for [l, m] in diag_copy]))
 
                 status_refresh(profile_next, i, j, k, Status)
             profile = copy.deepcopy(profile_next)
 
         # Dealing with changing status:
-        for l in [-2, -1, 1, 2]:
+        for l in [-3, -2, -1, 1, 2, 3]:
             for elem in Status[l]:
+
                 if abs(elem[1] + l) > number_of_der:
                     Layers[elem[1]].remove(elem[0])
                 else:

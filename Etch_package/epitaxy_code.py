@@ -13,7 +13,7 @@ sizeX = sizefact * 10
 sizeY = sizefact * 18
 material = [[1] * sizeX for i in range(sizeY)]
 
-Gamma = 3
+Gamma = 1
 vel = 1.0 / 3600
 
 R100 = 5.1 * vel  # micrometers/sec
@@ -53,7 +53,7 @@ def epitaxy(profile):
 
         if (ic % 10 == 0):
             heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
-            frame = Image.open(f'epitaxy%04d.png' % (ic))
+            frame = Image.open(f'./epitaxy_frames/epitaxy%04d.png' % (ic))
             frames.append(frame)
 
         # Calculating time step:
@@ -190,11 +190,11 @@ def epitaxy(profile):
 
         if (current_time >= 30.0):
             heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy_final.png")
-            frame = Image.open(f'epitaxy_final.png')
+            frame = Image.open(f'epitaxy_frames/epitaxy_final.png')
             frames.append(frame)
 
         frames[0].save(
-            'epitaxy_evolution.gif',
+            './epitaxy_frames/epitaxy_evolution.gif',
             save_all=True,
             append_images=frames[1:],
             optimize=True,

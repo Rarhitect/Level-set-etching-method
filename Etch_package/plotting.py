@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.colors as colors
+import os
 
 sizefact = 10
 sizeX = sizefact * 10
@@ -112,7 +113,9 @@ def heatmap(L_1, L0, L1, profile, fname="plot.png"):
 
     fig.colorbar(im, ax=ax)
 
-    plt.savefig(fname)
+    my_directory = os.path.abspath("epitaxy_frames")
+
+    plt.savefig(os.path.join(my_directory, fname))
     plt.close(fig)
 
 def heatmap_0(ret, profile, fname="plot.png"):
@@ -135,7 +138,9 @@ def heatmap_0(ret, profile, fname="plot.png"):
 
     fig.colorbar(im, ax=ax)
 
-    plt.savefig(fname)
+    my_directory = os.path.abspath("epitaxy_frames")
+
+    plt.savefig(os.path.join(my_directory, fname))
     plt.close(fig)
 
 #    plt.show()

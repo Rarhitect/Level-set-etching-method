@@ -1,4 +1,4 @@
-import numpy as np
+from growth_rate import *
 
 ERR = 1e-15
 delta_N = 1e-6
@@ -98,9 +98,23 @@ def etch_rate(x, y):
 def dV_dnx(x, y):  # производная по направлению n_{x}
     return (etch_rate(x + delta_N, y) - etch_rate(x - delta_N, y)) / (2 * delta_N)
 
+def dV_dnx_epitaxy(x, y):
+    vel_plus = growth_rate(
+        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))
+    vel_minus = growth_rate(
+        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))
+    return (vel_plus - vel_minus) / (2 * delta_N)
+
 
 def dV_dny(x, y):  # производная по направлению n_{y}
     return (etch_rate(x, y + delta_N) - etch_rate(x, y - delta_N)) / (2 * delta_N)
+
+def dV_dny_epitaxy(x, y):
+    vel_plus = growth_rate(
+        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))
+    vel_minus = growth_rate(
+        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))
+    return (vel_plus - vel_minus) / (2 * delta_N)
 
 
 def normal_phi(gradient, i, j):  # нормаль к поверхности в точке [i][j]
@@ -110,7 +124,7 @@ def normal_phi(gradient, i, j):  # нормаль к поверхности в �
         return [gradient[i][j][0] / norm(gradient[i][j]), -gradient[i][j][1] / norm(gradient[i][j])]
 
 
-def alpha(gradient, etch_rate, i, j):
+def alpha_etch(gradient, etch_rate, i, j):
 
     alpha_array = [0, 0]
 
@@ -132,5 +146,30 @@ def alpha(gradient, etch_rate, i, j):
                 - dVdnx
                 * ((grad[0] * grad[1]) / grad_denom)
                 + etch_rate * normal[1])
+
+    return alpha_array
+
+def alpha_epitaxy(gradient, growth_rate, i, j):
+
+    alpha_array = [0, 0]
+
+    grad = gradient[i][j]
+
+    dVdnx = dV_dnx_epitaxy(grad[0], grad[1])
+    dVdny = dV_dny_epitaxy(grad[0], grad[1])
+
+    grad_denom = (grad[0] ** 2 + grad[1] ** 2 + ERR)
+
+    alpha_array[0] = norm(dVdnx
+                * ((grad[1]) ** 2) / grad_denom
+                - dVdny
+                * ((grad[1] * grad[0]) / grad_denom)
+                + growth_rate * grad[0])
+
+    alpha_array[1] = norm(dVdny
+                * ((grad[0]) ** 2) / grad_denom
+                - dVdnx
+                * ((grad[0] * grad[1]) / grad_denom)
+                + growth_rate * grad[1])
 
     return alpha_array

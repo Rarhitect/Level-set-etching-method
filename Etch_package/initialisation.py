@@ -135,10 +135,26 @@ def initialize(profile):
     except:
         for i in range(0, sizeY):
             for j in range(0, sizeX):
-                # profile[i][j] = (i-50)/sizefact
-                profile[i][j] = sdf(i, j, edge)
-                # profile[i][j] = (30 - (np.sqrt(3.0) * i + 1.0 * j) / 2.0) / sizefact
-                # profile[i][j] = (i - 150)/sizefact
+                # if i >= 90 and j >= 25:
+                #     profile[i][j] = (min(i - 90, j - 25, i+j-150))/sizefact
+                # elif i+j<150:
+                #     profile[i][j] = -abs(i+j-150)/sizefact
+                # if j<25 and i>125:
+                #     profile[i][j] = -(abs(25-j))/sizefact
+                # if i<90 and j> 60:
+                #     profile[i][j] = - abs(90-i)/sizefact
+
+                if j >= 50:
+                    profile[i][j] = min(i-90, 2*i+j-230)/sizefact
+                else:
+                    profile[i][j] = min(abs(90-i), (2*i+j-230))/sizefact
+
+
+                # profile[i][j] = (90 - i)/sizefact
+
+                #profile[i][j] = sdf(i, j, edge)
+
+                # profile[i][j] = (i+j-200) / sizefact
 
         with open("ini_epitaxy.json", "w") as outfile:
             json.dump(profile, outfile)

@@ -109,6 +109,8 @@ def heatmap(L_1, L0, L1, profile, fname="plot.png"):
 
     ax.plot(L_1_x, L_1_y, 'b.', markersize=1)
 
+    # ax.plot(36, 90, 'y.', markersize=1)
+
     # Add a scale bar
 
     fig.colorbar(im, ax=ax)

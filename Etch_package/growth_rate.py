@@ -168,8 +168,8 @@ R100 = 5.1 * vel # micrometers/sec
 R110 = 9.78 * vel # micrometers/sec
 R111 = 6.0 * vel # micrometers/sec
 R1_11 = 3.36 * vel # micrometers/sec
-R001 = 0.0 * vel # micrometers/sec
-R101 = 0.0 * vel # micrometers/sec
+R001 = 5.1 * vel # micrometers/sec
+R101 = 9.78 * vel # micrometers/sec
 
 def growth_rate(n_F):
     if if_A(n_F) == True:

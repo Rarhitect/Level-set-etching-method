@@ -13,7 +13,7 @@ sizeX = sizefact * 10
 sizeY = sizefact * 18
 material = [[1] * sizeX for i in range(sizeY)]
 
-Gamma = 1
+Gamma = 3
 vel = 1.0 / 3600
 
 R100 = 5.1 * vel  # micrometers/sec
@@ -45,25 +45,43 @@ def epitaxy(profile):
 
     ic = 0  # iteration counter
 
+    # x = np.arange(0, 400, 1) * 2 * np.pi / 400
+    # # s =  [growth_rate(symmetry([np.cos(yy), np.sin(yy), 0])) for yy in x]
+    # s2 = [growth_rate(symmetry(rotation(vector_mpn([0,0,1],[1,1,1]), np.arccos(1.0/np.sqrt(3)), [np.cos(yy), np.sin(yy), 0])))+B*8e-3 for yy in x]
+    #
+    # fig, ax = plt.subplots(subplot_kw={'projection': 'polar'})
+    # # ax.plot(x, s)
+    # ax.plot(x, s2)
+    #
+    # ax.set(title='Direction diagram')
+    # # ax.set_rmax(0.05)
+    # ax.grid(True)
+    #
+    # # fig.savefig("gradient_diagram.png")
+    # plt.show()
+
     while (current_time < 30.0):
 
         print("\nIteration %d" % (ic))
 
         g = gradient(profile)
 
-        if (ic % 10 == 0):
+        if (ic % 1 == 0):
             heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'./epitaxy_frames/epitaxy%04d.png' % (ic))
             frames.append(frame)
 
         # Calculating time step:
-        dtime = []
-        for [i, j] in Layers[0]:
-            V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
-            V = np.array(V_F * g[i][j])
-            alphavec = alpha(g, V, i, j)
-            dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
-        dt = min(dtime)
+        # dtime = []
+        # H_arr = []
+        # for [i, j] in Layers[0]:
+        #     V_F = growth_rate(symmetry(rotation(vector_mpn([0,0,1],[1,1,1]), -np.arccos(1.0/np.sqrt(3)), [g[i][j][0], g[i][j][1], 0]))) + B*8e-3
+        #     H_arr.append(V_F)
+        #     V = np.array(V_F * g[i][j])
+        #     alphavec = alpha_epitaxy(g, V, i, j)
+        #     dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
+        # dt = min(min(dtime), 0.5/max(H_arr)/sizefact)
+        dt = 0.02
 
         if (current_time + dt > 30.0):
             dt = 30.0 - current_time
@@ -73,9 +91,9 @@ def epitaxy(profile):
         profile_next = copy.deepcopy(profile)
         for [i, j] in Layers[0]:
 
-            V_F = growth_rate(symmetry([g[i][j][0], g[i][j][1], 0]))
+            V_F = growth_rate(symmetry(rotation(vector_mpn([0,0,1],[1,1,1]), -np.arccos(1.0/np.sqrt(3)), [g[i][j][0], g[i][j][1], 0]))) + B*8e-3
             V = np.array(V_F * g[i][j])
-            alphavec = alpha(g, V, i, j)
+            alphavec = alpha_epitaxy(g, V, i, j)
             H0 = V_F  # H0 = scalar product (V * g)
             visc = - Gamma * (
                    alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
@@ -116,8 +134,7 @@ def epitaxy(profile):
 
                 #=================
 
-                profile_next[i][j] = min(min([profile[l][m] + 1.0 / sizefact for [l, m] in neigh_copy]),
-                                         min([profile[p][q] + np.sqrt(2.0) / sizefact for [p, q] in diag_copy]))
+                profile_next[i][j] = min([profile[l][m] + 1.0 / sizefact for [l, m] in neigh_copy])
 
                 # print("phi_before =", profile[i][j], "phi_after =", profile_next[i][j], "upper neighbor =", profile[max(i-1,0)][j])
                 status_refresh(profile_next, i, j, k, Status)
@@ -147,8 +164,7 @@ def epitaxy(profile):
                         diag_copy.remove(elem)
                         Status[1].append([i, j], k)
 
-                profile_next[i][j] = max(max([profile[l][m] - 1.0 / sizefact for [l, m] in neigh_copy]),
-                                         max([profile[l][m] - np.sqrt(2.0) / sizefact for [l, m] in diag_copy]))
+                profile_next[i][j] = max([profile[l][m] - 1.0 / sizefact for [l, m] in neigh_copy])
 
                 status_refresh(profile_next, i, j, k, Status)
             profile = copy.deepcopy(profile_next)

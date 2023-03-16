@@ -66,7 +66,7 @@ def epitaxy(profile):
 
         g = gradient(profile)
 
-        if (ic % 1 == 0):
+        if (ic % 100 == 0):
             heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'./epitaxy_frames/epitaxy%04d.png' % (ic))
             frames.append(frame)

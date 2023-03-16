@@ -135,6 +135,17 @@ def initialize(profile):
     except:
         for i in range(0, sizeY):
             for j in range(0, sizeX):
+                # straight angle
+                if i>= 90 and j >= 50:
+                    profile[i][j] = min(i-90, j-50)/sizefact
+                elif j < 50 and i >= 90:
+                    profile[i][j] = -abs(50-j)/sizefact
+                elif j >= 50 and i < 90:
+                    profile[i][j] = -abs(90-i)/sizefact
+                else:
+                    profile[i][j] = min((i-90), (j-50))/sizefact
+
+                # square with a slice on the angle
                 # if i >= 90 and j >= 25:
                 #     profile[i][j] = (min(i - 90, j - 25, i+j-150))/sizefact
                 # elif i+j<150:
@@ -144,17 +155,14 @@ def initialize(profile):
                 # if i<90 and j> 60:
                 #     profile[i][j] = - abs(90-i)/sizefact
 
-                if j >= 50:
-                    profile[i][j] = min(i-90, 2*i+j-230)/sizefact
-                else:
-                    profile[i][j] = min(abs(90-i), (2*i+j-230))/sizefact
+                # one angle profile
+                # if j >= 50:
+                #     profile[i][j] = min(i-90, 2*i+j-230)/sizefact
+                # else:
+                #     profile[i][j] = min(abs(90-i), (2*i+j-230))/sizefact
 
-
-                # profile[i][j] = (90 - i)/sizefact
-
+                # desired profile
                 #profile[i][j] = sdf(i, j, edge)
-
-                # profile[i][j] = (i+j-200) / sizefact
 
         with open("ini_epitaxy.json", "w") as outfile:
             json.dump(profile, outfile)

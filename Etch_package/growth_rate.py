@@ -173,24 +173,35 @@ R101 = 9.78 * vel # micrometers/sec
 
 def growth_rate(n_F):
     if if_A(n_F) == True:
-        v1 = [0, 0, 1] / norma([0, 0, 1])
-        v2 = [1, -1, 1] / norma([1, -1, 1])
-        v3 = [1, 0, 1] / norma([1, 0, 1])
+        v1 = [0 / norma([0, 0, 1]), 0 / norma([0, 0, 1]), 1 / norma([0, 0, 1])]
+        v2 = [1 / norma([1, -1, 1]), -1 / norma([1, -1, 1]), 1 / norma([1, -1, 1])]
+        v3 = [1 / norma([1, 0, 1]), 0 / norma([1, 0, 1]), 1 / norma([1, 0, 1])]
         R1 = R100
         R2 = R1_11
         R3 = R110
     elif if_B(n_F) == True:
-        v1 = [0, 0, 1] / norma([0, 0, 1])
-        v2 = [1, 0, 1] / norma([1, 0, 1])
-        v3 = [1, 1, 1] / norma([1, 1, 1])
+        v1 = [0 / norma([0, 0, 1]), 0 / norma([0, 0, 1]), 1 / norma([0, 0, 1])]
+        v2 = [1 / norma([1, 0, 1]), 0 / norma([1, 0, 1]), 1 / norma([1, 0, 1])]
+        v3 = [1 / norma([1, 1, 1]), 1 / norma([1, 1, 1]), 1 / norma([1, 1, 1])]
         R1 = R100
         R2 = R110
         R3 = R111
+    else:
+        v1 = [0, 0, 0]
+        v2 = [0, 0, 0]
+        v3 = [0, 0, 0]
+        R1 = 0.0
+        R2 = 0.0
+        R3 = 0.0
+
     K1 = [scalar_mpn(n_F, vector_mpn(v2, v3)), scalar_mpn(n_F, vector_mpn(v3, v1)), scalar_mpn(n_F, vector_mpn(v1, v2))]
     K2 = [scalar_mpn(v1, vector_mpn(v2, v3)), scalar_mpn(v2, vector_mpn(v3, v1)), scalar_mpn(v3, vector_mpn(v1, v2))]
-    # print(K1, K2)
+
     b = [K1[0] / K2[0], K1[1] / K2[1], K1[2] / K2[2]]
+
     numerator = b[0] * R1 + b[1] * R2 + b[2] * R3
     denominator = b[0] + b[1] + b[2]
+
     V = numerator/denominator
+
     return V

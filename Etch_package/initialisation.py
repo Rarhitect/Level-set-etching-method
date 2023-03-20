@@ -12,7 +12,7 @@ def gen_edges():
     prfl = []
     xp = []
     yp = []
-    with open('precise growth init.csv') as csvfile:
+    with open('epitaxy.csv') as csvfile:
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]))
@@ -135,15 +135,25 @@ def initialize(profile):
     except:
         for i in range(0, sizeY):
             for j in range(0, sizeX):
+                # reverse angle
+                # if i <= 160 and j <= 50:
+                #     profile[i][j] = max(i-160, j-50)/sizefact
+                # elif j > 50 and i <= 160:
+                #     profile[i][j] = abs(50-j)/sizefact
+                # elif j <= 50 and i > 160:
+                #     profile[i][j] = abs(160-i)/sizefact
+                # else:
+                #     profile[i][j] = max((i-160), (j-50))/sizefact
+
                 # straight angle
-                if i>= 90 and j >= 50:
-                    profile[i][j] = min(i-90, j-50)/sizefact
-                elif j < 50 and i >= 90:
-                    profile[i][j] = -abs(50-j)/sizefact
-                elif j >= 50 and i < 90:
-                    profile[i][j] = -abs(90-i)/sizefact
-                else:
-                    profile[i][j] = min((i-90), (j-50))/sizefact
+                # if i>= 90 and j >= 50:
+                #     profile[i][j] = min(i-90, j-50)/sizefact
+                # elif j < 50 and i >= 90:
+                #     profile[i][j] = -abs(50-j)/sizefact
+                # elif j >= 50 and i < 90:
+                #     profile[i][j] = -abs(90-i)/sizefact
+                # else:
+                #     profile[i][j] = min((i-90), (j-50))/sizefact
 
                 # square with a slice on the angle
                 # if i >= 90 and j >= 25:
@@ -162,7 +172,7 @@ def initialize(profile):
                 #     profile[i][j] = min(abs(90-i), (2*i+j-230))/sizefact
 
                 # desired profile
-                #profile[i][j] = sdf(i, j, edge)
+                profile[i][j] = sdf(i, j, edge)
 
         with open("ini_epitaxy.json", "w") as outfile:
             json.dump(profile, outfile)

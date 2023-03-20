@@ -20,12 +20,13 @@ R100 = 5.1 * vel  # micrometers/sec
 R110 = 9.78 * vel  # micrometers/sec
 R111 = 6.0 * vel  # micrometers/sec
 
-v100 = [1, 0, 0] / norma([1, 0, 0])
-v110 = [1, 1, 0] / norma([1, 1, 0])
-v111 = [1, 1, 1] / norma([1, 1, 1])
+v100 = [1 / norma([1, 0, 0]), 0 / norma([1, 0, 0]), 0 / norma([1, 0, 0])]
+v110 = [1 / norma([1, 1, 0]), 1 / norma([1, 1, 0]), 0 / norma([1, 1, 0])]
+v111 = [1 / norma([1, 1, 1]), 1 / norma([1, 1, 1]), 1 / norma([1, 1, 1])]
 
 B = 0.7
 h_T = 0.5
+Z_0 = 90/sizefact
 
 number_of_der = 2
 
@@ -46,8 +47,9 @@ def epitaxy(profile):
     ic = 0  # iteration counter
 
     # x = np.arange(0, 400, 1) * 2 * np.pi / 400
-    # # s =  [growth_rate(symmetry([np.cos(yy), np.sin(yy), 0])) for yy in x]
-    # s2 = [growth_rate(symmetry(rotation(vector_mpn([0,0,1],[1,1,1]), np.arccos(1.0/np.sqrt(3)), [np.cos(yy), np.sin(yy), 0])))+B*8e-3 for yy in x]
+    #
+    # s2 = [growth_rate(symmetry(rotation(vector_mpn([0,1,0],[1,1,1]), -np.arccos(1.0/np.sqrt(3)), [np.cos(yy), np.sin(yy), 0])))
+    #       *(B*8e-3+(1-B)*np.exp(h_T*Z_0)*np.exp(-h_T*yy)) for yy in x]
     #
     # fig, ax = plt.subplots(subplot_kw={'projection': 'polar'})
     # # ax.plot(x, s)
@@ -75,12 +77,14 @@ def epitaxy(profile):
         # dtime = []
         # H_arr = []
         # for [i, j] in Layers[0]:
-        #     V_F = growth_rate(symmetry(rotation(vector_mpn([0,0,1],[1,1,1]), -np.arccos(1.0/np.sqrt(3)), [g[i][j][0], g[i][j][1], 0]))) + B*8e-3
+        #     V_F = growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+        #                                         [g[i][j][0], g[i][j][1], 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
         #     H_arr.append(V_F)
         #     V = np.array(V_F * g[i][j])
         #     alphavec = alpha_epitaxy(g, V, i, j)
         #     dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
-        # dt = min(min(dtime), 0.5/max(H_arr)/sizefact)
+        # dt = min(min(dtime), 0.1/max(H_arr)/sizefact)
+        # dt = (0.1/max(H_arr)/sizefact)
         dt = 0.02
 
         if (current_time + dt > 30.0):
@@ -90,16 +94,20 @@ def epitaxy(profile):
         # Active set processing:
         profile_next = copy.deepcopy(profile)
         for [i, j] in Layers[0]:
-
-            V_F = growth_rate(symmetry(rotation(vector_mpn([0,0,1],[1,1,1]), -np.arccos(1.0/np.sqrt(3)), [g[i][j][0], g[i][j][1], 0]))) + B*8e-3
+            V_F = growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+                                                [g[i][j][0], g[i][j][1], 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
+            V_F *= 40
             V = np.array(V_F * g[i][j])
             alphavec = alpha_epitaxy(g, V, i, j)
             H0 = V_F  # H0 = scalar product (V * g)
             visc = - Gamma * (
                    alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
                1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
+            # visc = 0
 
             d_phi = + max(0, H0 + visc) * dt
+            # if j == 50:
+            #     print(H0,'\n', visc, '\n', d_phi)
 
             profile_next[i][j] = profile[i][j] + d_phi
 

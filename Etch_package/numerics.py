@@ -7,6 +7,10 @@ sizefact = 10
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
+B = 0.7
+h_T = 0.5
+Z_0 = 90/sizefact
+
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size
 #     sizefact=sfact
@@ -98,22 +102,22 @@ def etch_rate(x, y):
 def dV_dnx(x, y):  # производная по направлению n_{x}
     return (etch_rate(x + delta_N, y) - etch_rate(x - delta_N, y)) / (2 * delta_N)
 
-def dV_dnx_epitaxy(x, y):
+def dV_dnx_epitaxy(x, y, i):
     vel_plus = growth_rate(
-        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))
+        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
     vel_minus = growth_rate(
-        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))
+        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
 def dV_dny(x, y):  # производная по направлению n_{y}
     return (etch_rate(x, y + delta_N) - etch_rate(x, y - delta_N)) / (2 * delta_N)
 
-def dV_dny_epitaxy(x, y):
+def dV_dny_epitaxy(x, y, i):
     vel_plus = growth_rate(
-        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))
+        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
     vel_minus = growth_rate(
-        symmetry(rotation(vector_mpn([0, 0, 1], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))
+        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
@@ -155,8 +159,8 @@ def alpha_epitaxy(gradient, growth_rate, i, j):
 
     grad = gradient[i][j]
 
-    dVdnx = dV_dnx_epitaxy(grad[0], grad[1])
-    dVdny = dV_dny_epitaxy(grad[0], grad[1])
+    dVdnx = dV_dnx_epitaxy(grad[0], grad[1], i)
+    dVdny = dV_dny_epitaxy(grad[0], grad[1], i)
 
     grad_denom = (grad[0] ** 2 + grad[1] ** 2 + ERR)
 

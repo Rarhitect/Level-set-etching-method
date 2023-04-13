@@ -200,8 +200,12 @@ def growth_rate(n_F):
     b = [K1[0] / K2[0], K1[1] / K2[1], K1[2] / K2[2]]
 
     numerator = b[0] * R1 + b[1] * R2 + b[2] * R3
-    denominator = b[0] + b[1] + b[2]
+    denominator = b[0] + b[1] + b[2] + 1e-6
 
     V = numerator/denominator
 
+    # print(K1, K2, b, numerator, denominator, V)
+
     return V
+
+# print(growth_rate([0,0,1]))

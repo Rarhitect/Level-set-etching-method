@@ -40,7 +40,7 @@ final_layer = [[12, 64], [26, 49], [25, 50], [11, 65], [10, 66], [24, 51], [37, 
 def fault_one(layer):
     xp = []
     yp = []
-    with open('final_profile.csv') as csvfile:
+    with open('final_etch_profile.csv') as csvfile:
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]) * sizefact)
@@ -65,7 +65,7 @@ def fault_two(layer):
     error = 0.0
     xp = []
     yp = []
-    with open('final_profile.csv') as csvfile:
+    with open('final_etch_profile.csv') as csvfile:
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]) * sizefact)

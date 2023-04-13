@@ -1,7 +1,6 @@
 from plotting import *
 from narrow_band import *
-from growth_rate import *
-from initialisation import *
+from initialisation_epitaxy import *
 import numpy as np
 import copy
 import time
@@ -29,8 +28,9 @@ h_T = 0.5
 Z_0 = 90/sizefact
 
 number_of_der = 2
+fulltime = 30.0 # sec
 
-# ret = gen_edges()
+direct_flux = 8e-3 # micrometers / sec
 
 def epitaxy(profile):
     initialize(profile)
@@ -46,30 +46,14 @@ def epitaxy(profile):
 
     ic = 0  # iteration counter
 
-    # x = np.arange(0, 400, 1) * 2 * np.pi / 400
-    #
-    # s2 = [growth_rate(symmetry(rotation(vector_mpn([0,1,0],[1,1,1]), -np.arccos(1.0/np.sqrt(3)), [np.cos(yy), np.sin(yy), 0])))
-    #       *(B*8e-3+(1-B)*np.exp(h_T*Z_0)*np.exp(-h_T*yy)) for yy in x]
-    #
-    # fig, ax = plt.subplots(subplot_kw={'projection': 'polar'})
-    # # ax.plot(x, s)
-    # ax.plot(x, s2)
-    #
-    # ax.set(title='Direction diagram')
-    # # ax.set_rmax(0.05)
-    # ax.grid(True)
-    #
-    # # fig.savefig("gradient_diagram.png")
-    # plt.show()
-
-    while (current_time < 30.0):
+    while (current_time < fulltime):
 
         print("\nIteration %d" % (ic))
 
         g = gradient(profile)
 
         if (ic % 100 == 0):
-            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy%04d.png" % (ic))
+            heatmap_epitaxy(str(round(current_time * 40, 1)), profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'./epitaxy_frames/epitaxy%04d.png' % (ic))
             frames.append(frame)
 
@@ -87,15 +71,16 @@ def epitaxy(profile):
         # dt = (0.1/max(H_arr)/sizefact)
         dt = 0.02
 
-        if (current_time + dt > 30.0):
-            dt = 30.0 - current_time
+        if (current_time + dt > fulltime):
+            dt = fulltime - current_time
         print("dt =", dt, "sec")
 
         # Active set processing:
         profile_next = copy.deepcopy(profile)
         for [i, j] in Layers[0]:
-            V_F = growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-                                                [g[i][j][0], g[i][j][1], 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
+            V_F = (growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+                                                [g[i][j][0], g[i][j][1], 0])))) * (
+                              np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
             V_F *= 40
             V = np.array(V_F * g[i][j])
             alphavec = alpha_epitaxy(g, V, i, j)
@@ -212,8 +197,8 @@ def epitaxy(profile):
         print("Current time: ", current_time)
         ic += 1
 
-        if (current_time >= 30.0):
-            heatmap(Layers[-1], Layers[0], Layers[1], profile, "epitaxy_final.png")
+        if (current_time >= fulltime):
+            heatmap_epitaxy(str(round(fulltime * 40, 1)), profile, "epitaxy_final.png")
             frame = Image.open(f'epitaxy_frames/epitaxy_final.png')
             frames.append(frame)
 

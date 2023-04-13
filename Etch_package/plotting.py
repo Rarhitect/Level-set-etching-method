@@ -145,6 +145,52 @@ def heatmap_0(ret, profile, fname="plot.png"):
     plt.savefig(os.path.join(my_directory, fname))
     plt.close(fig)
 
+def heatmap_etch(time, profile, fname="plot.png"):
+
+    fig, ax = plt.subplots()
+
+    bounds = np.array([-10, -5, -2.5, -1.25, -0.5, -0.125, 0.125, 0.5, 1.25, 2.5, 5, 10])
+    nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
+    im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
+
+    # Add a scale bar
+
+    cbar = plt.colorbar(im, ax=ax)
+    cbar.set_label("Значение функции уровней $\phi$")
+
+    sizefactor_title = str(sizefact)
+
+    ax.set(xlabel=('Ось X, нм/'+sizefactor_title), ylabel=('Ось Y, нм/'+sizefactor_title),
+           title=('Пространственный профиль через '+time+' с. 1 ячейка = нм/'+sizefactor_title))
+
+    my_directory = os.path.abspath("etch_frames")
+
+    plt.savefig(os.path.join(my_directory, fname))
+    plt.close(fig)
+
+def heatmap_epitaxy(time, profile, fname="plot.png"):
+
+    fig, ax = plt.subplots()
+
+    bounds = np.array([-10, -5, -2.5, -1.25, -0.5, -0.125, 0.125, 0.5, 1.25, 2.5, 5, 10])
+    nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
+    im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')  # interpolation='nearest' , cmap=cm.inferno
+
+    # Add a scale bar
+
+    cbar = plt.colorbar(im, ax=ax)
+    cbar.set_label("Значение функции уровней $\phi$")
+
+    sizefactor_title = str(sizefact)
+
+    ax.set(xlabel=('Ось X, мкм/'+sizefactor_title), ylabel=('Ось Y, мкм/'+sizefactor_title),
+           title=('Пространственный профиль через '+time+' с'))
+
+    my_directory = os.path.abspath("epitaxy_frames")
+
+    plt.savefig(os.path.join(my_directory, fname))
+    plt.close(fig)
+
 #    plt.show()
 
 # def heatmap_grad(vec, fname="plotxy.png"):

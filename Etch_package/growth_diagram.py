@@ -9,8 +9,8 @@ ax = fig.add_subplot(projection='3d')
 # Make data
 
 def Rfunc(u, v):
-       return min(abs(growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-                                     [np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v)])))), 0.0028)
+       return min(abs(growth_rate(symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+                                     [np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v)])))), 1.)
 
 u = np.linspace(0, 2 * np.pi, 100)
 v = np.linspace(0, np.pi, 100)

@@ -1,36 +1,21 @@
 import numpy as np
-
-def norma(vector):
-    sum = 0.0
-    for i in range(len(vector)):
-        sum += vector[i] ** 2
-    return np.sqrt(sum)
-
-def vector_mpn(x, y):
-    return [x[1]*y[2] - y[1]*x[2], y[0]*x[2] - x[0]*y[2], x[0]*y[2] - y[0]*x[1]]
-
-def scalar_mpn(vector1, vector2):
-    sum = 0.0
-    for i in range(len(vector1)):
-        sum += vector1[i] * vector2[i]
-    return sum
-
+from numpy import linalg as LA
 
 def reflection(facet, r):
-    scalar = scalar_mpn(facet, r)
+    scalar = np.dot(facet, r)
     if scalar >= 0:
-        r_n = (scalar / norma(facet)) * (facet / norma(facet))
+        r_n = (scalar / LA.norm(facet)) * (facet / LA.norm(facet))
         r_ref = r - 2 * r_n
         return r_ref
     else:
-        r_n = (abs(scalar) / norma(facet)) * (facet / norma(facet))
+        r_n = (abs(scalar) / LA.norm(facet)) * (facet / LA.norm(facet))
         r_ref = r + 2 * r_n
         return r_ref
 
-
 def rotation(axis, angle, r, fold=1):
+    angle *= -1.
     theta = fold * angle
-    axis = axis / norma(axis)
+    axis = axis / LA.norm(axis)
     x = axis[0]
     y = axis[1]
     z = axis[2]
@@ -52,29 +37,39 @@ def rotation(axis, angle, r, fold=1):
     return r_rotated
 
 
-def angles_refresh(n, phi, theta):
+def angles_refresh(n):
     theta = np.arccos(n[2])
-    if n[1] >= 0:
-        phi = np.arcsin(n[1] / np.sin(theta))
+    if abs(np.sin(theta)) <= 1e-7:
+        phi = 0.0
     else:
-        phi = np.arcsin(n[1] / np.sin(theta)) + np.pi
+        if (n[0] >= 0 and n[1] > 0): # first quarter
+            phi = np.arcsin(n[1] / (np.sin(theta)+1e-6))
+        elif(n[0] < 0 and n[1] <= 0): # third quarter
+            phi = np.arcsin(- n[1] /(np.sin(theta)+1e-6)) + np.pi
+        elif(n[0] >= 0 and n[1] < 0): # fourth quarter
+            phi = np.arcsin(n[1] / (np.sin(theta)+1e-6)) + 2*np.pi
+        else: # second quarter
+            phi = np.arccos(n[0]/(np.sin(theta)+1e-6))
+    # print(n, phi/np.pi * 180, theta/np.pi * 180)
+    return phi, theta
 
 def if_A(n):
-    phi = 0.0
-    theta = 0.0
-    angles_refresh(n, phi, theta)
+    phi, theta = angles_refresh(n)
+    phi =  phi-2*np.pi if phi>np.pi else phi
+    # print(n, phi/np.pi * 180, theta/np.pi * 180)
+    # print((- np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) /np.pi * 180)
+    # print(( np.pi / 4 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)/ np.pi * 180)
 
-    if (phi <= 0 and phi >= (- np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta >= (
+
+    if (phi <= 0 and phi >= (- np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta <= (
             np.pi / 4 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
         return True
     else:
         return False
 
 def if_B(n):
-    phi = 0.0
-    theta = 0.0
-    angles_refresh(n, phi, theta)
-
+    phi, theta = angles_refresh(n)
+    phi =  phi-2*np.pi if phi>np.pi else phi
     if (phi >= 0 and phi <= (np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta <= (
             np.pi / 4 + 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
         return True
@@ -82,21 +77,17 @@ def if_B(n):
         return False
 
 def if_c(n):
-    phi = 0.0
-    theta = 0.0
-    angles_refresh(n, phi, theta)
-
+    phi, theta = angles_refresh(n)
+    phi =  phi-2*np.pi if phi>np.pi else phi
     if (phi <= 0 and theta <= (np.pi / 2 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 2) * phi) and theta >= (
             np.pi / 4 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
         return True
     else:
         return False
 
-
 def if_d(n):
-    phi = 0.0
-    theta = 0.0
-    angles_refresh(n, phi, theta)
+    phi, theta = angles_refresh(n)
+    phi =  phi-2*np.pi if phi>np.pi else phi
 
     if (phi >= 0 and theta <= (np.pi / 2 + 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 2) * phi) and theta >= (
             np.pi / 4 + 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
@@ -104,11 +95,9 @@ def if_d(n):
     else:
         return False
 
-
 def if_e(n):
-    phi = 0.0
-    theta = 0.0
-    angles_refresh(n, phi, theta)
+    phi, theta = angles_refresh(n)
+    phi =  phi-2*np.pi if phi>np.pi else phi
 
     if (theta <= np.pi / 2 and phi >= -np.pi / 4 and theta >= (
             np.pi / 2 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 2) * phi)):
@@ -116,11 +105,9 @@ def if_e(n):
     else:
         return False
 
-
 def if_f(n):
-    phi = 0.0
-    theta = 0.0
-    angles_refresh(n, phi, theta)
+    phi, theta = angles_refresh(n)
+    phi =  phi-2*np.pi if phi>np.pi else phi
 
     if (theta <= np.pi / 2 and phi <= np.pi / 4 and theta >= (
             np.pi / 2 + 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 2) * phi)):
@@ -131,36 +118,51 @@ def if_f(n):
 
 def symmetry(n):
     pi = np.pi
-    phi = 0.0
-    theta = 0.0
+    phi, theta = angles_refresh(n)
+    nret = n
 
-    angles_refresh(n, phi, theta)
+    # print("0: ",phi / np.pi * 180, theta / np.pi * 180)
+    if (phi >= (3 * pi / 4) and phi <= (7 * pi / 4)):
+        nret = reflection([-1, -1, 0], nret)
+        # print("1: ",phi/np.pi * 180, theta/np.pi * 180)
+        phi, theta = angles_refresh(nret)
+        # print("2: ",phi / np.pi * 180, theta / np.pi * 180)
 
-    if (phi > (3 * pi / 4) and phi < (7 * pi / 4)):
-        reflection([-1, -1, 0], n)
-        angles_refresh(n, phi, theta)
+    # print(phi / np.pi * 180, theta / np.pi * 180)
+    if (phi >= (pi / 4) and phi <= (3 * pi / 4)):
+        nret = reflection([1, -1, 0], nret)
+        # print(phi / np.pi * 180, theta / np.pi * 180)
+        phi, theta = angles_refresh(nret)
+        # print("3: ",phi / np.pi * 180, theta / np.pi * 180)
 
-    if (phi > (pi / 4) and phi < (3 * pi / 4)):
-        reflection([1, -1, 0], n)
-        angles_refresh(n, phi, theta)
+    # print(phi / np.pi * 180, theta / np.pi * 180)
+    if theta >= (pi / 2):
+        nret = rotation([1, 0, 0], pi, nret)
+        # print(phi / np.pi * 180, theta / np.pi * 180)
+        # print("4: ",phi / np.pi * 180, theta / np.pi * 180)
 
-    if theta > (pi / 2):
-        rotation([1, 0, 0], pi, n)
-        angles_refresh(n, phi, theta)
-
-    if if_f(n) == True:
-        rotation([1, 1, 1], 4 * pi / 3, n)
-        return n
-    elif if_e(n) == True:
-        rotation([1, 0, 0], pi, n)
-        rotation([1, 1, 1], 4 * pi / 3, n)
-        return n
-    elif (if_c(n) == True or if_d(n) == True):
-        reflection([1, -1, 0], n)
-        rotation([1, 1, 1], 2 * pi / 3, n)
-        return n
+    if if_f(nret) == True:
+        # print("I am in f-triangle")
+        nret = rotation([1, 1, 1], 4 * pi / 3, nret)
+        # print("if_A(n) :" + str(if_A(nret)))
+        # print("if_B(n) :" + str(if_B(nret)))
+        return nret
+    elif if_e(nret) == True:
+        # print("I am in e-triangle")
+        nret = rotation([1, 0, 0], pi, nret)
+        nret = rotation([1, 1, 1], 4 * pi / 3, nret)
+        # print("if_A(nret) :" + str(if_A(nret)))
+        # print("if_B(nret) :" + str(if_B(nret)))
+        return nret
+    elif (if_c(nret) == True or if_d(nret) == True):
+        # print("I am in c or d -triangle")
+        nret = reflection([1, -1, 0], nret)
+        nret = rotation([1, 1, 1], 2 * pi / 3, nret)
+        # print("if_A(nret) :" + str(if_A(nret)))
+        # print("if_B(nret) :" + str(if_B(nret)))
+        return nret
     else:
-        return n
+        return nret
 
 vel = 1.0 / 3600
 
@@ -173,20 +175,23 @@ R101 = 9.78 * vel # micrometers/sec
 
 def growth_rate(n_F):
     if if_A(n_F) == True:
-        v1 = [0 / norma([0, 0, 1]), 0 / norma([0, 0, 1]), 1 / norma([0, 0, 1])]
-        v2 = [1 / norma([1, -1, 1]), -1 / norma([1, -1, 1]), 1 / norma([1, -1, 1])]
-        v3 = [1 / norma([1, 0, 1]), 0 / norma([1, 0, 1]), 1 / norma([1, 0, 1])]
+        # print("I AM NOT A ZERO FUNCTION")
+        v1 = [0 / LA.norm([0, 0, 1]), 0 / LA.norm([0, 0, 1]), 1 / LA.norm([0, 0, 1])]
+        v2 = [1 / LA.norm([1, -1, 1]), -1 / LA.norm([1, -1, 1]), 1 / LA.norm([1, -1, 1])]
+        v3 = [1 / LA.norm([1, 0, 1]), 0 / LA.norm([1, 0, 1]), 1 / LA.norm([1, 0, 1])]
         R1 = R100
         R2 = R1_11
         R3 = R110
     elif if_B(n_F) == True:
-        v1 = [0 / norma([0, 0, 1]), 0 / norma([0, 0, 1]), 1 / norma([0, 0, 1])]
-        v2 = [1 / norma([1, 0, 1]), 0 / norma([1, 0, 1]), 1 / norma([1, 0, 1])]
-        v3 = [1 / norma([1, 1, 1]), 1 / norma([1, 1, 1]), 1 / norma([1, 1, 1])]
+        # print("I AM NOT A ZERO FUNCTION")
+        v1 = [0 / LA.norm([0, 0, 1]), 0 / LA.norm([0, 0, 1]), 1 / LA.norm([0, 0, 1])]
+        v2 = [1 / LA.norm([1, 0, 1]), 0 / LA.norm([1, 0, 1]), 1 / LA.norm([1, 0, 1])]
+        v3 = [1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1])]
         R1 = R100
         R2 = R110
         R3 = R111
     else:
+        # print("i am zero")
         v1 = [0, 0, 0]
         v2 = [0, 0, 0]
         v3 = [0, 0, 0]
@@ -194,18 +199,21 @@ def growth_rate(n_F):
         R2 = 0.0
         R3 = 0.0
 
-    K1 = [scalar_mpn(n_F, vector_mpn(v2, v3)), scalar_mpn(n_F, vector_mpn(v3, v1)), scalar_mpn(n_F, vector_mpn(v1, v2))]
-    K2 = [scalar_mpn(v1, vector_mpn(v2, v3)), scalar_mpn(v2, vector_mpn(v3, v1)), scalar_mpn(v3, vector_mpn(v1, v2))]
+    K1 = [np.dot(n_F, np.cross(v2, v3)), np.dot(n_F, np.cross(v3, v1)), np.dot(n_F, np.cross(v1, v2))]
+    K2 = [np.dot(v1, np.cross(v2, v3)), np.dot(v2, np.cross(v3, v1)), np.dot(v3, np.cross(v1, v2))]
 
-    b = [K1[0] / K2[0], K1[1] / K2[1], K1[2] / K2[2]]
+    b = [K1[0] / (K2[0] + 1e-10), K1[1] / (K2[1] + 1e-10), K1[2] / (K2[2] + 1e-10)]
 
     numerator = b[0] * R1 + b[1] * R2 + b[2] * R3
     denominator = b[0] + b[1] + b[2] + 1e-6
 
     V = numerator/denominator
 
-    # print(K1, K2, b, numerator, denominator, V)
-
     return V
 
-# print(growth_rate([0,0,1]))
+# print(reflection([0,1,0], [0,2,1]))
+# print(symmetry([1,0,1]))
+# print(rotation([0,1,0], np.pi/2, [1,0,0]))
+# print(symmetry([-1,-1,-1]/LA.norm([-1,-1,-1])))
+# print(angles_refresh(reflection([-1,-1,0], [-1,-1,-1]/LA.norm([-1,-1,-1]))))
+# print(if_A(symmetry([-1/np.sqrt(3),-1/np.sqrt(3), -1/np.sqrt(3)])), if_B(symmetry([-1/np.sqrt(3),-1/np.sqrt(3), -1/np.sqrt(3)])))

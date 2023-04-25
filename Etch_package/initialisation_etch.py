@@ -8,11 +8,11 @@ sizefact = 4
 sizeX = sizefact * 50
 sizeY = sizefact * 50
 
-def gen_edges():
+def gen_edges(fname='file.csv'):
     prfl = []
     xp = []
     yp = []
-    with open('etch.csv') as csvfile:
+    with open(fname) as csvfile:
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]))
@@ -149,7 +149,7 @@ def sdf(i, j, edge): # signed-distance function in nm scale
     else:
         return 3.1 * sign
 
-edge = gen_edges()
+edge = gen_edges('etch.csv')
 
 def initialize(profile):
     try:
@@ -165,3 +165,10 @@ def initialize(profile):
 
         with open("ini_etch.json", "w") as outfile:
             json.dump(profile, outfile)
+
+edge_for_comp = gen_edges('Qin2017.csv')
+
+def initialize_for_comp(profile):
+    for i in range(0, sizeY):
+        for j in range(0, sizeX):
+            profile[i][j] = sdf(i, j, edge_for_comp)

@@ -4,7 +4,7 @@ import json
 from numerics import *
 
 ERR = 1e-15
-sizefact = 10
+sizefact = 2
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 

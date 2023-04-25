@@ -7,7 +7,7 @@ import time
 from PIL import Image
 
 ERR = 1e-15
-sizefact = 10
+sizefact = 2
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 material = [[1] * sizeX for i in range(sizeY)]
@@ -19,18 +19,27 @@ R100 = 5.1 * vel  # micrometers/sec
 R110 = 9.78 * vel  # micrometers/sec
 R111 = 6.0 * vel  # micrometers/sec
 
-v100 = [1 / norma([1, 0, 0]), 0 / norma([1, 0, 0]), 0 / norma([1, 0, 0])]
-v110 = [1 / norma([1, 1, 0]), 1 / norma([1, 1, 0]), 0 / norma([1, 1, 0])]
-v111 = [1 / norma([1, 1, 1]), 1 / norma([1, 1, 1]), 1 / norma([1, 1, 1])]
+v100 = [1 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0])]
+v110 = [1 / LA.norm([1, 1, 0]), 1 / LA.norm([1, 1, 0]), 0 / LA.norm([1, 1, 0])]
+v111 = [1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1])]
 
 B = 0.7
 h_T = 0.5
-Z_0 = 90/sizefact
+Z_0 = 21/sizefact
 
 number_of_der = 2
+
+velocity_multiplier = 40.0
+
 fulltime = 30.0 # sec
 
-direct_flux = 8e-3 # micrometers / sec
+def Flux(i, j):
+    jret = j
+    jret /= sizeX
+    F_D = 65.824 * (jret ** 6) - 197.38 * (jret ** 5) + 243.6 * (jret ** 4) - 158.28 * (jret ** 3) + 39.54 * (
+                jret ** 2) + 6.7068 * jret - 0.0202
+    F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
+    return B * F_D + (1-B) * F_hT
 
 def epitaxy(profile):
     initialize(profile)
@@ -53,23 +62,22 @@ def epitaxy(profile):
         g = gradient(profile)
 
         if (ic % 100 == 0):
-            heatmap_epitaxy(str(round(current_time * 40, 1)), profile, "epitaxy%04d.png" % (ic))
+            heatmap_epitaxy(str(round(current_time * velocity_multiplier, 1)), profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'./epitaxy_frames/epitaxy%04d.png' % (ic))
             frames.append(frame)
 
         # Calculating time step:
-        # dtime = []
-        # H_arr = []
-        # for [i, j] in Layers[0]:
-        #     V_F = growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-        #                                         [g[i][j][0], g[i][j][1], 0]))) * (np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
-        #     H_arr.append(V_F)
-        #     V = np.array(V_F * g[i][j])
-        #     alphavec = alpha_epitaxy(g, V, i, j)
-        #     dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
-        # dt = min(min(dtime), 0.1/max(H_arr)/sizefact)
-        # dt = (0.1/max(H_arr)/sizefact)
-        dt = 0.02
+        dtime = []
+        for [i, j] in Layers[0]:
+            n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+                                   [g[i][j][0], g[i][j][1], 0])
+            n_F = symmetry(n_corrected)
+            V_F = growth_rate(n_F) * Flux(i, j) * velocity_multiplier
+            V = np.array(V_F * g[i][j])
+            alphavec = alpha_epitaxy(g, V, i, j)
+            dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
+        dt = min(dtime)
+        # dt = 0.02
 
         if (current_time + dt > fulltime):
             dt = fulltime - current_time
@@ -78,21 +86,18 @@ def epitaxy(profile):
         # Active set processing:
         profile_next = copy.deepcopy(profile)
         for [i, j] in Layers[0]:
-            V_F = (growth_rate(symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-                                                [g[i][j][0], g[i][j][1], 0])))) * (
-                              np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
-            V_F *= 40
+            n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+                                                [g[i][j][0], g[i][j][1], 0])
+            n_F = symmetry(n_corrected)
+            V_F = growth_rate(n_F) * Flux(i, j) * velocity_multiplier
             V = np.array(V_F * g[i][j])
             alphavec = alpha_epitaxy(g, V, i, j)
             H0 = V_F  # H0 = scalar product (V * g)
             visc = - Gamma * (
                    alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
                1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
-            # visc = 0
 
             d_phi = + max(0, H0 + visc) * dt
-            # if j == 50:
-            #     print(H0,'\n', visc, '\n', d_phi)
 
             profile_next[i][j] = profile[i][j] + d_phi
 
@@ -198,7 +203,7 @@ def epitaxy(profile):
         ic += 1
 
         if (current_time >= fulltime):
-            heatmap_epitaxy(str(round(fulltime * 40, 1)), profile, "epitaxy_final.png")
+            heatmap_epitaxy(str(round(fulltime * velocity_multiplier, 1)), profile, "epitaxy_final.png")
             frame = Image.open(f'epitaxy_frames/epitaxy_final.png')
             frames.append(frame)
 

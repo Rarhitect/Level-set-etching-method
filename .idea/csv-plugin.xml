@@ -3,7 +3,7 @@
   <component name="CsvFileAttributes">
     <option name="attributeMap">
       <map>
-        <entry key="/Etch_package/canal.csv">
+        <entry key="/Etch_package/Qin2017.csv">
           <value>
             <Attribute>
               <option name="separator" value="," />
@@ -17,28 +17,7 @@
             </Attribute>
           </value>
         </entry>
-        <entry key="/Etch_package/final_profile.csv">
-          <value>
-            <Attribute>
-              <option name="separator" value="," />
-            </Attribute>
-          </value>
-        </entry>
-        <entry key="/Etch_package/growth_task.csv">
-          <value>
-            <Attribute>
-              <option name="separator" value="," />
-            </Attribute>
-          </value>
-        </entry>
-        <entry key="/Etch_package/precise growth init.csv">
-          <value>
-            <Attribute>
-              <option name="separator" value="," />
-            </Attribute>
-          </value>
-        </entry>
-        <entry key="$USER_HOME$/Downloads/etch.csv">
+        <entry key="/Etch_package/final_etch_profile.csv">
           <value>
             <Attribute>
               <option name="separator" value="," />

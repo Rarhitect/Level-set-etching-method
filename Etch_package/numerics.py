@@ -3,15 +3,21 @@ from growth_rate import *
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 10
+sizefact = 2
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
+def Flux(i, j):
+    jret = j
+    jret /= sizeX
+    F_D = 65.824 * (jret ** 6) - 197.38 * (jret ** 5) + 243.6 * (jret ** 4) - 158.28 * (jret ** 3) + 39.54 * (
+                jret ** 2) + 6.7068 * jret - 0.0202
+    F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
+    return B * F_D + (1-B) * F_hT
+
 B = 0.7
 h_T = 0.5
-Z_0 = 90/sizefact
-
-direct_flux = 8e-3 # micrometers / sec
+Z_0 = 21/sizefact
 
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size
@@ -104,26 +110,22 @@ def etch_rate(x, y):
 def dV_dnx(x, y):  # производная по направлению n_{x}
     return (etch_rate(x + delta_N, y) - etch_rate(x - delta_N, y)) / (2 * delta_N)
 
-def dV_dnx_epitaxy(x, y, i):
+def dV_dnx_epitaxy(x, y, i, j):
     vel_plus = (growth_rate(
-        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))+direct_flux) * (
-                           np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))) * Flux(i, j)
     vel_minus = (growth_rate(
-        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))+direct_flux) * (
-                            np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))) * Flux(i, j)
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
 def dV_dny(x, y):  # производная по направлению n_{y}
     return (etch_rate(x, y + delta_N) - etch_rate(x, y - delta_N)) / (2 * delta_N)
 
-def dV_dny_epitaxy(x, y, i):
+def dV_dny_epitaxy(x, y, i, j):
     vel_plus = (growth_rate(
-        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))+direct_flux) * (
-                           np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))) * Flux(i, j)
     vel_minus = (growth_rate(
-        symmetry(rotation(vector_mpn([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))+direct_flux) * (
-                            np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0)))
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))) * Flux(i, j)
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
@@ -165,8 +167,8 @@ def alpha_epitaxy(gradient, growth_rate, i, j):
 
     grad = gradient[i][j]
 
-    dVdnx = dV_dnx_epitaxy(grad[0], grad[1], i)
-    dVdny = dV_dny_epitaxy(grad[0], grad[1], i)
+    dVdnx = dV_dnx_epitaxy(grad[0], grad[1], i, j)
+    dVdny = dV_dny_epitaxy(grad[0], grad[1], i, j)
 
     grad_denom = (grad[0] ** 2 + grad[1] ** 2 + ERR)
 

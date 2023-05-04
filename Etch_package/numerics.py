@@ -3,7 +3,7 @@ from growth_rate import *
 ERR = 1e-15
 delta_N = 1e-6
 
-sizefact = 2
+sizefact = 5
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
@@ -17,7 +17,7 @@ def Flux(i, j):
 
 B = 0.7
 h_T = 0.5
-Z_0 = 21/sizefact
+Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
 
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size

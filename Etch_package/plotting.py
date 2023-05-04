@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as colors
 import os
 
-sizefact = 2
+sizefact = 5
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 

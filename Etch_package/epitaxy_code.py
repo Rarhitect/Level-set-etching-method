@@ -7,12 +7,12 @@ import time
 from PIL import Image
 
 ERR = 1e-15
-sizefact = 2
+sizefact = 5
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 material = [[1] * sizeX for i in range(sizeY)]
 
-Gamma = 3
+Gamma = 3.
 vel = 1.0 / 3600
 
 R100 = 5.1 * vel  # micrometers/sec
@@ -25,7 +25,7 @@ v111 = [1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1])]
 
 B = 0.7
 h_T = 0.5
-Z_0 = 21/sizefact
+Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
 
 number_of_der = 2
 
@@ -36,8 +36,9 @@ fulltime = 30.0 # sec
 def Flux(i, j):
     jret = j
     jret /= sizeX
-    F_D = 65.824 * (jret ** 6) - 197.38 * (jret ** 5) + 243.6 * (jret ** 4) - 158.28 * (jret ** 3) + 39.54 * (
-                jret ** 2) + 6.7068 * jret - 0.0202
+    # F_D = 65.824 * (jret ** 6) - 197.38 * (jret ** 5) + 243.6 * (jret ** 4) - 158.28 * (jret ** 3) + 39.54 * (
+    #             jret ** 2) + 6.7068 * jret - 0.0202
+    F_D = 0.
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1-B) * F_hT
 
@@ -67,17 +68,22 @@ def epitaxy(profile):
             frames.append(frame)
 
         # Calculating time step:
-        dtime = []
-        for [i, j] in Layers[0]:
-            n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-                                   [g[i][j][0], g[i][j][1], 0])
-            n_F = symmetry(n_corrected)
-            V_F = growth_rate(n_F) * Flux(i, j) * velocity_multiplier
-            V = np.array(V_F * g[i][j])
-            alphavec = alpha_epitaxy(g, V, i, j)
-            dtime.append(1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR))
-        dt = min(dtime)
-        # dt = 0.02
+        # dtime = []
+        # for [i, j] in Layers[0]:
+        #     n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+        #                            [g[i][j][0], g[i][j][1], 0])
+        #     n_F = symmetry(n_corrected)
+        #     V_F = growth_rate(n_F) * Flux(i, j) * velocity_multiplier
+        #     print("Point [%d, %d]:" %(i,j))
+        #     print("Velocity = %g; \nFlux = %g;" %(V_F, Flux(i,j)))
+        #     V = np.array(V_F * g[i][j])
+        #     alphavec = alpha_epitaxy(g, V, i, j)
+        #     print("Viscosity = [%g, %g]" %(alphavec[0], alphavec[1]))
+        #     new_dt = 1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR)
+        #     print("New dt = %f" %(new_dt))
+        #     dtime.append(new_dt)
+        # dt = min(dtime)
+        dt = 0.01
 
         if (current_time + dt > fulltime):
             dt = fulltime - current_time

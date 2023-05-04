@@ -1,4 +1,4 @@
-sizefact = 2
+sizefact = 5
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 

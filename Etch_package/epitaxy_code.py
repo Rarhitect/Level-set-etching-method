@@ -5,7 +5,7 @@ from PIL import Image
 from parallel_coding import *
 
 ERR = 1e-15
-sizefact = 5
+sizefact = 6
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 material = [[1] * sizeX for i in range(sizeY)]
@@ -21,7 +21,7 @@ v100 = [1 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0])]
 v110 = [1 / LA.norm([1, 1, 0]), 1 / LA.norm([1, 1, 0]), 0 / LA.norm([1, 1, 0])]
 v111 = [1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1])]
 
-B = 0.
+B = 0.7
 h_T = 0.5
 Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
 
@@ -31,15 +31,21 @@ velocity_multiplier = 40.0
 
 fulltime = 30.0 # sec
 
-def Flux(i, j, grad):
+def Flux_gas(i, j, grad):
     jret = j
     jret /= sizeX
-    # F_D = 65.824 * (jret ** 6) - 197.38 * (jret ** 5) + 243.6 * (jret ** 4) - 158.28 * (jret ** 3) + 39.54 * (
-    #             jret ** 2) + 6.7068 * jret - 0.0202
-    F_D = 3.49 # maximum direct flux in the center of the reactor
-    F_D *= grad[i][j][1] if (grad[i][j][1] >= 0) else 0.
+    F_D = 1./np.pi
+    F_D *= (1+grad[i][j][1])/2. if (grad[i][j][1] > 0) else 0.
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1-B) * F_hT
+
+def Flux_plasm(i, j, grad):
+    cosy = grad[i][j][1]
+    Fgy = 1./(np.sqrt(np.pi)*0.87)*np.exp(-(cosy/0.87)**2)
+    F_D = 3.5 * Fgy
+    F_D *= 0. if grad[i][j][1] <= 0 else 1.
+    F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
+    return B * F_D + (1 - B) * F_hT
 
 def epitaxy(profile):
     initialize(profile)
@@ -61,7 +67,7 @@ def epitaxy(profile):
 
         g = gradient(profile)
 
-        if (ic % 100 == 0):
+        if (ic % 50 == 0):
             heatmap_epitaxy(str(round(current_time * velocity_multiplier, 1)), profile, "epitaxy%04d.png" % (ic))
             frame = Image.open(f'./epitaxy_frames/epitaxy%04d.png' % (ic))
             frames.append(frame)
@@ -72,7 +78,7 @@ def epitaxy(profile):
             n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
                                    [g[i][j][0], g[i][j][1], 0])
             n_F = symmetry(n_corrected)
-            V_F = growth_rate(n_F) * Flux(i, j, g) * velocity_multiplier
+            V_F = growth_rate(n_F) * Flux_plasm(i, j, g) * velocity_multiplier
             # print("Point [%d, %d]:" %(i,j))
             # print("Velocity = %g; \nFlux = %g;" %(V_F, Flux(i,j)))
             V = np.array(V_F * g[i][j])
@@ -81,7 +87,7 @@ def epitaxy(profile):
             new_dt = 1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR)
             # print("New dt = %f" %(new_dt))
             dtime.append(new_dt)
-        dt = min(min(dtime), 0.01)
+        dt = min(min(dtime), 0.02)
         # dt = 0.01
 
         if (current_time + dt > fulltime):
@@ -94,7 +100,7 @@ def epitaxy(profile):
             n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
                                                 [g[i][j][0], g[i][j][1], 0])
             n_F = symmetry(n_corrected)
-            V_F = growth_rate(n_F) * Flux(i, j, g) * velocity_multiplier
+            V_F = growth_rate(n_F) * Flux_plasm(i, j, g) * velocity_multiplier
             V = np.array(V_F * g[i][j])
             alphavec = alpha_epitaxy(g, V, i, j)
             H0 = V_F  # H0 = scalar product (V * g)

@@ -1,4 +1,4 @@
-sizefact = 5
+sizefact = 6
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
@@ -26,3 +26,12 @@ def status_refresh(profile, i, j, layer_key, Status):
         if (profile[i][j] > (-0.5 + layer_key + lvl_up)/sizefact
                 and profile[i][j] <= (0.5 + layer_key + lvl_up)/sizefact):
             Status[lvl_up].append([[i, j], layer_key])
+
+def status_refresh_stateless(profile_val, Status):
+    layer_key = 0
+    for lvl_up in [-3, -2, -1, 1, 2, 3]:
+        if (profile_val > (-0.5 + layer_key + lvl_up)/sizefact
+                and profile_val <= (0.5 + layer_key + lvl_up)/sizefact):
+            return (lvl_up,layer_key)
+        else:
+            return (0,layer_key)

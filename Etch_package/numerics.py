@@ -3,21 +3,27 @@ from growth_rate import *
 ERR = 1e-15
 delta_N = 1e-15
 
-sizefact = 5
+sizefact = 6
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
-def Flux(i, j, grad):
+def Flux_gas(i, j, grad):
     jret = j
     jret /= sizeX
-    # F_D = 65.824 * (jret ** 6) - 197.38 * (jret ** 5) + 243.6 * (jret ** 4) - 158.28 * (jret ** 3) + 39.54 * (
-    #             jret ** 2) + 6.7068 * jret - 0.0202
-    F_D = 3.49 # maximum direct flux in the center of the reactor
-    F_D *= grad[i][j][1] if (grad[i][j][1] >= 0) else 0.
+    F_D = 1./np.pi # maximum direct flux in the center of the reactor
+    F_D *= (1+grad[i][j][1])/2. if (grad[i][j][1] >= 0) else 0.
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1-B) * F_hT
 
-B = 0.
+def Flux_plasm(i, j, grad):
+    cosy = grad[i][j][1]
+    Fgy = 1./np.sqrt(np.pi)/(0.87)*np.exp(-(cosy/0.87)**2)
+    F_D = 3.5 * Fgy
+    F_D *= 0. if grad[i][j][1] <= 0 else 1.
+    F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
+    return B * F_D + (1 - B) * F_hT
+
+B = 0.7
 h_T = 0.5
 Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
 
@@ -114,9 +120,9 @@ def dV_dnx(x, y):  # производная по направлению n_{x}
 
 def dV_dnx_epitaxy(x, y, i, j, g):
     vel_plus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))) * Flux(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))) * Flux_plasm(i, j, g)
     vel_minus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))) * Flux(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))) * Flux_plasm(i, j, g)
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
@@ -125,9 +131,9 @@ def dV_dny(x, y):  # производная по направлению n_{y}
 
 def dV_dny_epitaxy(x, y, i, j, g):
     vel_plus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))) * Flux(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))) * Flux_plasm(i, j, g)
     vel_minus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))) * Flux(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))) * Flux_plasm(i, j, g)
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 

@@ -21,7 +21,7 @@ v100 = [1 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0])]
 v110 = [1 / LA.norm([1, 1, 0]), 1 / LA.norm([1, 1, 0]), 0 / LA.norm([1, 1, 0])]
 v111 = [1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1])]
 
-B = 0.1
+B = 0.
 h_T = 0.5
 Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
 

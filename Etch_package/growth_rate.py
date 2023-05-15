@@ -61,7 +61,7 @@ def if_A(n):
     # print(( np.pi / 4 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)/ np.pi * 180)
 
 
-    if (phi <= 0 and phi >= (- np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta <= (
+    if (phi <= 0 and phi >= -np.pi/4. and theta <= (
             np.pi / 4 - 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
         return True
     else:
@@ -70,7 +70,7 @@ def if_A(n):
 def if_B(n):
     phi, theta = angles_refresh(n)
     phi =  phi-2*np.pi if phi>np.pi else phi
-    if (phi >= 0 and phi <= (np.pi*theta)/(4*np.arccos(1/np.sqrt(3))) and theta <= (
+    if (phi >= 0 and phi <= np.pi/4. and theta <= (
             np.pi / 4 + 4 / np.pi * (np.arccos(1 / np.sqrt(3)) - np.pi / 4) * phi)):
         return True
     else:

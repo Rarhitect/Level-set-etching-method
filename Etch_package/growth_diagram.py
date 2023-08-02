@@ -25,8 +25,7 @@ plt.rc('font', size=8)
 plt.rc('axes', titlesize=12)
 plt.rc('axes', labelsize=5)
 
-ax.set(xlabel='Скорость осаждения, мкм/с', ylabel='Скорость осаждения, мкм/с', zlabel='Скорость осаждения, мкм/с',
-       title='Диаграмма направленности скорости осаждения')
+ax.set(xlabel=r'Deposition rate, $\mu$m/s', ylabel=r'Deposition rate, $\mu$m/s', zlabel=r'Deposition rate, $\mu$m/s')
 # Set an equal aspect ratio
 ax.set_aspect('auto')
 

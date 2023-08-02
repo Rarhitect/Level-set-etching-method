@@ -114,12 +114,42 @@ def heatmap_comparison(final_profile, qin_profile, fname="plot.png"):
 
     sizefactor_title = str(sizefact)
 
-    ax.set(xlabel=('Ось X, мкм/' + sizefactor_title), ylabel=('Ось Y, мкм/' + sizefactor_title),
+    ax.set(xlabel=('Ось X, нм/' + sizefactor_title), ylabel=('Ось Y, нм/' + sizefactor_title),
            title='Сравнение с экспериментальными данными')
 
     ax.legend()
 
     my_directory = os.path.abspath("etch_frames")
+
+    plt.savefig(os.path.join(my_directory, fname))
+    plt.close(fig)
+
+def heatmap_comparison_epitaxy(final_profile, toifl_profile, fname="plot.png"):
+    qin_x = []
+    qin_y = []
+    for element in toifl_profile:
+        qin_x.append(element[1])
+        qin_y.append(element[0])
+
+    fig, ax = plt.subplots()
+
+    bounds = np.array([-10, -5, -2.5, -1.25, -0.5, -0.125, 0.125, 0.5, 1.25, 2.5, 5, 10])
+    nrm = colors.BoundaryNorm(boundaries=bounds, ncolors=256)
+    im = ax.imshow(final_profile, interpolation='none', norm=nrm, cmap='RdBu_r')
+
+    ax.plot(qin_x, qin_y, 'oc', markersize=4, label='Toifl 2021')
+
+    cbar = plt.colorbar(im, ax=ax)
+    cbar.set_label("Значение функции уровней $\phi$")
+
+    sizefactor_title = str(sizefact)
+
+    ax.set(xlabel=('Ось X, мкм/' + sizefactor_title), ylabel=('Ось Y, мкм/' + sizefactor_title),
+           title='Сравнение с моделированием Toifl 2021')
+
+    ax.legend()
+
+    my_directory = os.path.abspath("epitaxy_frames")
 
     plt.savefig(os.path.join(my_directory, fname))
     plt.close(fig)

@@ -8,11 +8,11 @@ sizefact = 6
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
-def gen_edges():
+def gen_edges(fname='file.csv'):
     prfl = []
     xp = []
     yp = []
-    with open('epitaxy.csv') as csvfile:
+    with open(fname) as csvfile:
         final_profile_reader = csv.reader(csvfile)
         for row in final_profile_reader:
             xp.append(float(row[0]))
@@ -150,7 +150,7 @@ def sdf(i, j, edge): # signed-distance function in nm scale
     else:
         return 3.1 * sign
 
-edge = gen_edges()
+edge = gen_edges('epitaxy.csv')
 
 def initialize(profile):
     try:
@@ -204,3 +204,10 @@ def initialize(profile):
 
         with open("ini_epitaxy.json", "w") as outfile:
             json.dump(profile, outfile)
+
+edge_for_comp = gen_edges('20min.csv')
+
+def initialize_for_comp_ep(profile):
+    for i in range(0, sizeY):
+        for j in range(0, sizeX):
+            profile[i][j] = sdf(i, j, edge_for_comp)

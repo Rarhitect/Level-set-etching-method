@@ -7,25 +7,26 @@ sizefact = 6
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
-def Flux_gas(i, j, grad):
-    jret = j
-    jret /= sizeX
-    F_D = 1./np.pi # maximum direct flux in the center of the reactor
-    F_D *= (1+grad[i][j][1])/2. if (grad[i][j][1] >= 0) else 0.
+def cosine_distr(x, mu, s):
+    return 1/(2*s) * (1 + np.cos((x - mu)/s * np.pi))
+
+def Flux_gas(i, j):
+    F_D = cosine_distr(j/sizefact, sizeX/2., 3.1)
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1-B) * F_hT
 
-def Flux_plasm(i, j, grad):
-    cosy = grad[i][j][1]
-    Fgy = 1./np.sqrt(np.pi)/(0.87)*np.exp(-(cosy/0.87)**2)
-    F_D = 3.5 * Fgy
-    F_D *= 0. if grad[i][j][1] <= 0 else 1.
+def Flux_plasm(i, j):
+    x = j/sizefact
+    mu = sizeX/2.
+    s = 1/np.sqrt(np.pi)
+    distr = 1./np.sqrt(np.pi)/s*np.exp(-((x-mu)/s)**2)
+    F_D = 3.5 * distr
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1 - B) * F_hT
 
 B = 0.7
 h_T = 0.5
-Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
+Z_0 = 9 # Z_0 in micrometers is the level of the highest point of the pillar
 
 # def numerics_set_sizefact(sfact,s):
 #     global sizefact,size
@@ -95,20 +96,20 @@ def gradient(profile): # derivative in units nm over nm
 def norm(vector):
     return np.sqrt(vector[0] * vector[0] + vector[1] * vector[1])
 
-Vx = 24.0  # nm/min
-Vy = 30.0  # nm/min
-Vxy = 0.5  # nm/min
+Vx = 5.0   # micrometers/hr #R110
+Vy = 2.0   # micrometers/hr #R100
+Vxy = 2.0  # micrometers/hr #R111
 
-def etch_rate(x, y):
+def diamond_rate(x, y):
     #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
     #    return rate_vector
     if (x == 0 and y == 0):
         return [0, 0]
-    rate_vector = [x, y] / np.sqrt(x * x + y * y) / 60.0
+    rate_vector = [x, y] / np.sqrt(x * x + y * y) / 3600.0
     if (x == 0):
-        return rate_vector * Vy  # nm/s
+        return rate_vector * Vy  # micrometer/s
     elif (y == 0):
-        return rate_vector * Vx  # nm/s
+        return rate_vector * Vx  # micrometer/s
     elif (abs(x / y) > 1):
         return rate_vector * ((abs(x) - abs(y)) / abs(x) * Vy + abs(y) / abs(x) * Vxy)
     else:
@@ -116,24 +117,24 @@ def etch_rate(x, y):
 
 
 def dV_dnx(x, y):  # производная по направлению n_{x}
-    return (etch_rate(x + delta_N, y) - etch_rate(x - delta_N, y)) / (2 * delta_N)
+    return (diamond_rate(x + delta_N, y) - diamond_rate(x - delta_N, y)) / (2 * delta_N)
 
 def dV_dnx_epitaxy(x, y, i, j, g):
     vel_plus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))) * Flux_plasm(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x + delta_N, y, 0])))) * Flux_plasm(i, j)
     vel_minus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))) * Flux_plasm(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x - delta_N, y, 0])))) * Flux_plasm(i, j)
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
 def dV_dny(x, y):  # производная по направлению n_{y}
-    return (etch_rate(x, y + delta_N) - etch_rate(x, y - delta_N)) / (2 * delta_N)
+    return (diamond_rate(x, y + delta_N) - diamond_rate(x, y - delta_N)) / (2 * delta_N)
 
 def dV_dny_epitaxy(x, y, i, j, g):
     vel_plus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))) * Flux_plasm(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y + delta_N, 0])))) * Flux_plasm(i, j)
     vel_minus = (growth_rate(
-        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))) * Flux_plasm(i, j, g)
+        symmetry(rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)), [x, y - delta_N, 0])))) * Flux_plasm(i, j)
     return (vel_plus - vel_minus) / (2 * delta_N)
 
 
@@ -144,7 +145,7 @@ def normal_phi(gradient, i, j):  # нормаль к поверхности в �
         return [gradient[i][j][0] / norm(gradient[i][j]), -gradient[i][j][1] / norm(gradient[i][j])]
 
 
-def alpha_etch(gradient, etch_rate, i, j):
+def alpha_etch(gradient, diamond_rate, i, j):
 
     alpha_array = [0, 0]
 
@@ -159,13 +160,13 @@ def alpha_etch(gradient, etch_rate, i, j):
                 * ((grad[1]) ** 2) / grad_denom 
                 - dVdny
                 * ((grad[1] * grad[0]) / grad_denom)
-                + etch_rate * normal[0])
+                + diamond_rate * normal[0])
 
     alpha_array[1] = norm(dVdny
                 * ((grad[0]) ** 2) / grad_denom 
                 - dVdnx
                 * ((grad[0] * grad[1]) / grad_denom)
-                + etch_rate * normal[1])
+                + diamond_rate * normal[1])
 
     return alpha_array
 

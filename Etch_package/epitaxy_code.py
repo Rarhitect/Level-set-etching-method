@@ -3,19 +3,22 @@ from initialisation_epitaxy import *
 import time
 from PIL import Image
 from parallel_coding import *
+from operator import itemgetter
 
 ERR = 1e-15
 sizefact = 6
 sizeX = sizefact * 10
 sizeY = sizefact * 18
+
 material = [[1] * sizeX for i in range(sizeY)]
+material_2 = [[1] * sizeX for i in range(sizeY)]
 
 Gamma = 3.
 vel = 1.0 / 3600
 
-R100 = 5.1 * vel  # micrometers/sec
-R110 = 9.78 * vel  # micrometers/sec
-R111 = 6.0 * vel  # micrometers/sec
+R100 = 2.0 * vel  # micrometers/sec
+R110 = 5.0 * vel  # micrometers/sec
+R111 = 2.0 * vel  # micrometers/sec
 
 v100 = [1 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0])]
 v110 = [1 / LA.norm([1, 1, 0]), 1 / LA.norm([1, 1, 0]), 0 / LA.norm([1, 1, 0])]
@@ -23,7 +26,7 @@ v111 = [1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1]), 1 / LA.norm([1, 1, 1])]
 
 B = 0.7
 h_T = 0.5
-Z_0 = 9 # 9 micrometers is the level of the highest point of the pillar
+Z_0 = 9 # Z_0 in micrometers is the level of the highest point of the pillar
 
 number_of_der = 2
 
@@ -31,19 +34,20 @@ velocity_multiplier = 40.0
 
 fulltime = 30.0 # sec
 
-def Flux_gas(i, j, grad):
-    jret = j
-    jret /= sizeX
-    F_D = 1./np.pi
-    F_D *= (1+grad[i][j][1])/2. if (grad[i][j][1] > 0) else 0.
+def cosine_distr(x, mu, s):
+    return 1/(2*s) * (1 + np.cos((x - mu)/s * np.pi))
+
+def Flux_gas(i, j):
+    F_D = cosine_distr(j/sizefact, sizeX/2., 3.1)
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1-B) * F_hT
 
-def Flux_plasm(i, j, grad):
-    cosy = grad[i][j][1]
-    Fgy = 1./(np.sqrt(np.pi)*0.87)*np.exp(-(cosy/0.87)**2)
-    F_D = 3.5 * Fgy
-    F_D *= 0. if grad[i][j][1] <= 0 else 1.
+def Flux_plasm(i, j):
+    x = j/sizefact
+    mu = sizeX/2.
+    s = 1/np.sqrt(np.pi)
+    distr = 1. / np.sqrt(np.pi) / s * np.exp(-((x - mu) / s) ** 2)
+    F_D = 3.5 * distr
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1 - B) * F_hT
 
@@ -75,19 +79,20 @@ def epitaxy(profile):
         # Calculating time step:
         dtime = []
         for [i, j] in Layers[0]:
-            n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-                                   [g[i][j][0], g[i][j][1], 0])
-            n_F = symmetry(n_corrected)
-            V_F = growth_rate(n_F) * Flux_plasm(i, j, g) * velocity_multiplier
+            # n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
+            #                        [g[i][j][0], g[i][j][1], 0])
+            # n_F = symmetry(n_corrected)
+            V = np.array(diamond_rate(g[i][j][0], g[i][j][1]))* Flux_plasm(i, j) * velocity_multiplier
+            # V_F = growth_rate(n_F) * Flux_plasm(i, j) * velocity_multiplier
             # print("Point [%d, %d]:" %(i,j))
             # print("Velocity = %g; \nFlux = %g;" %(V_F, Flux(i,j)))
-            V = np.array(V_F * g[i][j])
+            # V = np.array(V_F * g[i][j])
             alphavec = alpha_epitaxy(g, V, i, j)
             # print("Viscosity = [%g, %g]" %(alphavec[0], alphavec[1]))
             new_dt = 1.0 / ((alphavec[0] + alphavec[1]) * sizefact + ERR)
             # print("New dt = %f" %(new_dt))
             dtime.append(new_dt)
-        dt = min(min(dtime), 0.02)
+        dt = min(min(dtime), 0.05)
         # dt = 0.01
 
         if (current_time + dt > fulltime):
@@ -97,13 +102,9 @@ def epitaxy(profile):
         # Active set processing:
         profile_next = copy.deepcopy(profile)
         for [i, j] in Layers[0]:
-            n_corrected = rotation(np.cross([0, 1, 0], [1, 1, 1]), -np.arccos(1.0 / np.sqrt(3)),
-                                                [g[i][j][0], g[i][j][1], 0])
-            n_F = symmetry(n_corrected)
-            V_F = growth_rate(n_F) * Flux_plasm(i, j, g) * velocity_multiplier
-            V = np.array(V_F * g[i][j])
+            V = np.array(diamond_rate(g[i][j][0], g[i][j][1])) * Flux_plasm(i, j) * velocity_multiplier
             alphavec = alpha_epitaxy(g, V, i, j)
-            H0 = V_F  # H0 = scalar product (V * g)
+            H0 = V[0]*g[i][j][0]+V[1]*g[i][j][1]  # H0 = scalar product (V * g)
             visc = - Gamma * (
                    alphavec[0] * ((dright(profile, i, j, 1.0) - dleft(profile, i, j, 1.0)) / 2.0) + alphavec[
                1] * (dbottom(profile, i, j, 1.0) - dtop(profile, i, j, 1.0)) / 2.0)
@@ -238,10 +239,52 @@ def epitaxy(profile):
 
     return profile
 
+def fault_ep(layer):
+    error = 0.0
+    xp = []
+    yp = []
+    with open('20min.csv') as csvfile:
+        final_profile_reader = csv.reader(csvfile)
+        for row in final_profile_reader:
+            xp.append(float(row[0]) * sizefact)
+            yp.append(-float(row[1]) * sizefact)
+    num_of_points = len(xp)
+    sorted_layer = sorted(layer, key=itemgetter(0))
+    res_list = []
+    layer_yp = []
+    for element in sorted_layer:
+        if element[0] in yp:
+            layer_yp.append(element)
+    # print(layer_yp)
+    for k in range(len(sorted_layer)):
+        if sorted_layer[k][0] not in res_list:
+            if sorted_layer[k][0] not in yp:
+                x = np.interp(sorted_layer[k][0], yp, xp)
+                num_of_points += 1
+                w = k
+                delta = []
+                while (sorted_layer[w][0] == sorted_layer[k][0]):
+                    delta.append(abs(x - sorted_layer[w][1]))
+                    if (w != (len(sorted_layer) - 1)):
+                        w += 1
+                    else:
+                        break
+                error += min(delta / x)
+            else:
+                for k in range(len(layer_yp)):
+                    error += abs(layer_yp[k][1] - xp[k]) / xp[k]
+            res_list.append(sorted_layer[k][0])
+    return error / num_of_points
+
 
 print("\n", '================ STARTING ===============', "\n")
+initialize_for_comp_ep(material_2)
+Layers = putting_layers(material_2)
+heatmap_epitaxy(str(0.0), material_2, "epitaxy_comp.png")
 program_start = time.time()
 final_silicon = epitaxy(material)
 
 print("\n", '================= FINISH =================', "\n")
+heatmap_comparison_epitaxy(final_silicon, Layers[0], "comparison_ep.png")
+print("Error:", fault_ep(final_silicon) * 100, '%')
 print("Total work: %s seconds" % (time.time() - program_start))

@@ -3,7 +3,7 @@ from growth_rate import *
 ERR = 1e-15
 delta_N = 1e-15
 
-sizefact = 6
+sizefact = 12
 sizeX = sizefact * 10
 sizeY = sizefact * 18
 
@@ -20,7 +20,7 @@ def Flux_plasm(i, j):
     mu = sizeX/2.
     s = 1/np.sqrt(np.pi)
     distr = 1./np.sqrt(np.pi)/s*np.exp(-((x-mu)/s)**2)
-    F_D = 3.5 * distr
+    F_D = 1.0 * distr
     F_hT = np.exp(h_T * Z_0) * np.exp(-h_T * max(i / sizefact, Z_0))
     return B * F_D + (1 - B) * F_hT
 
@@ -96,9 +96,37 @@ def gradient(profile): # derivative in units nm over nm
 def norm(vector):
     return np.sqrt(vector[0] * vector[0] + vector[1] * vector[1])
 
-Vx = 5.0   # micrometers/hr #R110
-Vy = 2.0   # micrometers/hr #R100
-Vxy = 2.0  # micrometers/hr #R111
+vel = 1.
+
+#Velocities for 20 percent CH4
+R100 = 0.202 * vel  # micrometers/sec
+R110 = 0.898 * vel  # micrometers/sec
+R111 = 0.746 * vel  # micrometers/sec
+
+# #Velocities for 46 percent CH4
+# R100 = 1.196 * vel  # micrometers/sec
+# R110 = 3.283 * vel  # micrometers/sec
+# R111 = 1.196 * vel  # micrometers/sec
+
+# #Velocities for 40 percent CH4
+# R100 = 0.959 * vel  # micrometers/sec
+# R110 = 2.687 * vel  # micrometers/sec
+# R111 = 1.133 * vel  # micrometers/sec
+
+# # Velocities for 33 percent CH4
+# R110 = 1.102   # micrometers/hr #R110
+# R100 = 0.688   # micrometers/hr #R100
+# R111 = 2.297  # micrometers/hr #R111
+
+# # Velocities for 59 percent CH4
+# R110 = 4.085   # micrometers/hr #R110
+# R100 = 1.487   # micrometers/hr #R100
+# R111 = 1.107  # micrometers/hr #R111
+
+# # Velocities for 71 percent CH4
+# R110 = 5.006   # micrometers/hr #R110
+# R100 = 1.985   # micrometers/hr #R100
+# R111 = 1.985  # micrometers/hr #R111
 
 def diamond_rate(x, y):
     #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
@@ -107,13 +135,13 @@ def diamond_rate(x, y):
         return [0, 0]
     rate_vector = [x, y] / np.sqrt(x * x + y * y) / 3600.0
     if (x == 0):
-        return rate_vector * Vy  # micrometer/s
+        return rate_vector * R100  # micrometer/s
     elif (y == 0):
-        return rate_vector * Vx  # micrometer/s
+        return rate_vector * R110  # micrometer/s
     elif (abs(x / y) > 1):
-        return rate_vector * ((abs(x) - abs(y)) / abs(x) * Vy + abs(y) / abs(x) * Vxy)
+        return rate_vector * ((abs(x) - abs(y)) / abs(x) * R100 + abs(y) / abs(x) * R111)
     else:
-        return rate_vector * ((abs(y) - abs(x)) / abs(y) * Vx + abs(x) / abs(y) * Vxy)
+        return rate_vector * ((abs(y) - abs(x)) / abs(y) * R110 + abs(x) / abs(y) * R111)
 
 
 def dV_dnx(x, y):  # производная по направлению n_{x}

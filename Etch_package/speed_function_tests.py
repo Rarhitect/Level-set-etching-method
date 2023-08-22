@@ -5,10 +5,10 @@ def v(x, y, r1, r2):
     return (x-y)/x * r1 + y/x * r2
 
 def v_1(x, y):
-    return v(x, y, 30, 0.5)
+    return v(x, y, 1.487, 1.107)
 
 def v_2(x, y):
-    return v(x, y, 24, 0.5)
+    return v(x, y, 4.085, 1.107)
 
 # Data for plotting
 t1 = np.arange(0.0, np.pi/4, 0.01)
@@ -37,11 +37,11 @@ p = s * np.sin(t)
 fig, ax = plt.subplots()
 ax.plot(q, p)
 
-ax.set(xlabel='Скорость травления, нм/мин', ylabel='Скорость травления, нм/мин',
-       title='Диаграмма направленности скорости травления')
+ax.set(xlabel='Growth rate, $\mu$m/h', ylabel='Growth rate, $\mu$m/h',
+       title='Growth rate direction diagram corresponding to 0.59$\%$ CH$_4$ fraction')
 ax.grid()
 
 
 
-fig.savefig("EtchDiagram.png")
+fig.savefig("DIAMOND diag.png")
 plt.show()

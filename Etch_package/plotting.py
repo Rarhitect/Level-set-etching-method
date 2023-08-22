@@ -82,12 +82,12 @@ def heatmap_epitaxy(time, profile, fname="plot.png"):
     im = ax.imshow(profile, interpolation='none', norm=nrm, cmap='RdBu_r')
 
     cbar = plt.colorbar(im, ax=ax)
-    cbar.set_label("Значение функции уровней $\phi$")
+    cbar.set_label("Level-set function $\phi$")
 
     sizefactor_title = str(sizefact)
 
-    ax.set(xlabel=('Ось X, мкм/'+sizefactor_title), ylabel=('Ось Y, мкм/'+sizefactor_title),
-           title=('Пространственный профиль через '+time+' с'))
+    ax.set(xlabel=('X axis, $\mu$m/'+sizefactor_title), ylabel=('Y axis, $\mu$m/'+sizefactor_title),
+           title=('Pillar profile after '+time+' s'))
 
     my_directory = os.path.abspath("epitaxy_frames")
 

@@ -103,10 +103,10 @@ vel = 1.
 # R110 = 0.898 * vel  # micrometers/sec
 # R111 = 0.746 * vel  # micrometers/sec
 
-# Velocities for 33 percent CH4
-R111 = 1.102   # micrometers/hr #R110
-R100 = 0.688   # micrometers/hr #R100
-R110 = 2.297  # micrometers/hr #R111
+# # Velocities for 33 percent CH4
+# R111 = 1.102   # micrometers/hr #R110
+# R100 = 0.688   # micrometers/hr #R100
+# R110 = 2.297  # micrometers/hr #R111
 
 # #Velocities for 40 percent CH4
 # R100 = 0.959 * vel  # micrometers/sec
@@ -123,10 +123,10 @@ R110 = 2.297  # micrometers/hr #R111
 # R100 = 1.487   # micrometers/hr #R100
 # R111 = 1.107  # micrometers/hr #R111
 
-# # Velocities for 71 percent CH4
-# R110 = 5.006   # micrometers/hr #R110
-# R100 = 1.985   # micrometers/hr #R100
-# R111 = 1.985  # micrometers/hr #R111
+# Velocities for 71 percent CH4
+R110 = 5.006   # micrometers/hr #R110
+R100 = 1.985   # micrometers/hr #R100
+R111 = 1.985  # micrometers/hr #R111
 
 def diamond_rate(x, y):
     #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )

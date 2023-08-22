@@ -103,15 +103,15 @@ vel = 1.
 # R110 = 0.898 * vel  # micrometers/sec
 # R111 = 0.746 * vel  # micrometers/sec
 
-# # Velocities for 33 percent CH4
-# R111 = 1.102   # micrometers/hr #R110
-# R100 = 0.688   # micrometers/hr #R100
-# R110 = 2.297  # micrometers/hr #R111
+# Velocities for 33 percent CH4
+R111 = 1.102   # micrometers/hr #R110
+R100 = 0.688   # micrometers/hr #R100
+R110 = 2.297  # micrometers/hr #R111
 
-#Velocities for 40 percent CH4
-R100 = 0.959 * vel  # micrometers/sec
-R110 = 2.687 * vel  # micrometers/sec
-R111 = 1.133 * vel  # micrometers/sec
+# #Velocities for 40 percent CH4
+# R100 = 0.959 * vel  # micrometers/sec
+# R110 = 2.687 * vel  # micrometers/sec
+# R111 = 1.133 * vel  # micrometers/sec
 
 # #Velocities for 46 percent CH4
 # R100 = 1.196 * vel  # micrometers/sec

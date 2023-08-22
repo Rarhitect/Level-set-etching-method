@@ -35,20 +35,20 @@ vel = 1.0 / 3600
 # R110 = 2.687 * vel  # micrometers/sec
 # R111 = 1.133 * vel  # micrometers/sec
 
-# #Velocities for 46 percent CH4
-# R100 = 1.196 * vel  # micrometers/sec
-# R110 = 3.283 * vel  # micrometers/sec
-# R111 = 1.196 * vel  # micrometers/sec
+#Velocities for 46 percent CH4
+R100 = 1.196 * vel  # micrometers/sec
+R110 = 3.283 * vel  # micrometers/sec
+R111 = 1.196 * vel  # micrometers/sec
 
 # #Velocities for 59 percent CH4
 # R110 = 4.085 * vel  # micrometers/sec
 # R100 = 1.487 * vel  # micrometers/sec
 # R111 = 1.107 * vel  # micrometers/sec
 
-#Velocities for 71 percent CH4
-R110 = 5.006 * vel  # micrometers/sec
-R100 = 1.985 * vel  # micrometers/sec
-R111 = 1.985 * vel  # micrometers/sec
+# #Velocities for 71 percent CH4
+# R110 = 5.006 * vel  # micrometers/sec
+# R100 = 1.985 * vel  # micrometers/sec
+# R111 = 1.985 * vel  # micrometers/sec
 
 v100 = [1 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0])]
 v110 = [1 / LA.norm([1, 1, 0]), 1 / LA.norm([1, 1, 0]), 0 / LA.norm([1, 1, 0])]

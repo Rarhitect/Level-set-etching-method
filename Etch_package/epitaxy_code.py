@@ -30,15 +30,15 @@ vel = 1.0 / 3600
 # R111 = 1.102 * vel  # micrometers/sec
 # R110 = 2.297 * vel  # micrometers/sec
 
-# #Velocities for 40 percent CH4
-# R100 = 0.959 * vel  # micrometers/sec
-# R110 = 2.687 * vel  # micrometers/sec
-# R111 = 1.133 * vel  # micrometers/sec
+#Velocities for 40 percent CH4
+R100 = 0.959 * vel  # micrometers/sec
+R110 = 2.687 * vel  # micrometers/sec
+R111 = 1.133 * vel  # micrometers/sec
 
-#Velocities for 46 percent CH4
-R100 = 1.196 * vel  # micrometers/sec
-R110 = 3.283 * vel  # micrometers/sec
-R111 = 1.196 * vel  # micrometers/sec
+# #Velocities for 46 percent CH4
+# R100 = 1.196 * vel  # micrometers/sec
+# R110 = 3.283 * vel  # micrometers/sec
+# R111 = 1.196 * vel  # micrometers/sec
 
 # #Velocities for 59 percent CH4
 # R110 = 4.085 * vel  # micrometers/sec

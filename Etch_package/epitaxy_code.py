@@ -21,14 +21,14 @@ Gamma = 3.
 vel = 1.0 / 3600
 
 # #Velocities for 20 percent CH4
+# R111 = 0.746 * vel  # micrometers/sec
 # R100 = 0.202 * vel  # micrometers/sec
 # R110 = 0.898 * vel  # micrometers/sec
-# R111 = 0.746 * vel  # micrometers/sec
 
-#Velocities for 33 percent CH4
-R100 = 0.688 * vel  # micrometers/sec
-R111 = 1.102 * vel  # micrometers/sec
-R110 = 2.297 * vel  # micrometers/sec
+# #Velocities for 33 percent CH4
+# R100 = 0.688 * vel  # micrometers/sec
+# R111 = 1.102 * vel  # micrometers/sec
+# R110 = 2.297 * vel  # micrometers/sec
 
 # #Velocities for 40 percent CH4
 # R100 = 0.959 * vel  # micrometers/sec
@@ -45,10 +45,10 @@ R110 = 2.297 * vel  # micrometers/sec
 # R100 = 1.487 * vel  # micrometers/sec
 # R111 = 1.107 * vel  # micrometers/sec
 
-# #Velocities for 71 percent CH4
-# R110 = 5.006 * vel  # micrometers/sec
-# R100 = 1.985 * vel  # micrometers/sec
-# R111 = 1.985 * vel  # micrometers/sec
+#Velocities for 71 percent CH4
+R110 = 5.006 * vel  # micrometers/sec
+R100 = 1.985 * vel  # micrometers/sec
+R111 = 1.985 * vel  # micrometers/sec
 
 v100 = [1 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0]), 0 / LA.norm([1, 0, 0])]
 v110 = [1 / LA.norm([1, 1, 0]), 1 / LA.norm([1, 1, 0]), 0 / LA.norm([1, 1, 0])]
@@ -62,7 +62,7 @@ number_of_der = 2
 
 velocity_multiplier = 40.0
 
-fulltime = 30.0 # sec
+fulltime = 90.0 # sec
 
 def cosine_distr(x, mu, s):
     return 1/(2*s) * (1 + np.cos((x - mu)/s * np.pi))

@@ -1,38 +1,32 @@
-import math
-import matplotlib.pyplot as plt
+"""Plot the Qin directional etch rate used by the solver."""
+
+import argparse
+
 import numpy as np
 
-def v(x, y, r1, r2):
-    return (x-y)/x * r1 + y/x * r2
+if __package__:
+    from .etch_rates import qin_etch_speed
+else:
+    from etch_rates import qin_etch_speed
 
-def v_1(x, y):
-    return v(x, y, 30, 0.5)
 
-def v_2(x, y):
-    return v(x, y, 12, 0.5)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", default="qin-speed.png")
+    args = parser.parse_args()
 
-# Data for plotting
-t1 = np.arange(0.0, np.pi/4, 0.01)
-t2 = np.arange(np.pi/4, np.pi/2, 0.01)
-t3 = np.arange(np.pi/2, 3*np.pi/4, 0.01)
-t4 = np.arange(3*np.pi/4, np.pi, 0.01)
-s1 = v_2(np.cos(t1), np.sin(t1))
-s2 = v_1(np.cos(np.pi/2 - t2), np.sin(np.pi/2 - t2))
-s3 = v_1(np.cos(t3 - np.pi/2), np.sin(t3 - np.pi/2))
-s4 = v_2(np.cos(np.pi - t4), np.sin(np.pi - t4))
+    from matplotlib.figure import Figure
 
-t = np.concatenate((t1, t2, t3, t4))
-s = np.concatenate((s1, s2, s3, s4))
+    angle = np.linspace(0, 2 * np.pi, 1001)
+    nx, ny = np.cos(angle), np.sin(angle)
+    speed = -60 * qin_etch_speed(nx, ny)
+    figure = Figure(layout="constrained")
+    axes = figure.subplots()
+    axes.plot(speed * nx, speed * ny)
+    axes.set(xlabel="Horizontal rate (nm/min)", ylabel="Vertical rate (nm/min)", aspect="equal")
+    axes.grid()
+    figure.savefig(args.output, dpi=160)
 
-q = s * np.cos(t)
-p = s * np.sin(t)
 
-fig, ax = plt.subplots()
-ax.plot(q, p)
-
-ax.set(xlabel='Etch rate', ylabel='Etch rate',
-       title='About as simple as it gets, folks')
-ax.grid()
-
-fig.savefig("speed_function.png")
-plt.show()
+if __name__ == "__main__":
+    main()

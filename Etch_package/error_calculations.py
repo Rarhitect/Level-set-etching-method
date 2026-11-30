@@ -1,102 +1,161 @@
+"""Extract and compare 2D level-set boundaries in physical coordinates."""
+
+from dataclasses import dataclass
+from math import isfinite
+
+from contourpy import contour_generator
 import numpy as np
-import csv
-from plotting import *
-from numerics import *
-from operator import itemgetter
 
-final_layer = [[12, 64], [26, 49], [25, 50], [11, 65], [10, 66], [24, 51], [37, 37], [9, 67], [23, 52],
-               [36, 38], [8, 68], [22, 53], [35, 39], [7, 69], [21, 54], [84, 61], [34, 40], [6, 70], [83, 60],
-               [207, 184], [20, 55], [151, 127], [152, 128], [153, 129], [154, 130], [155, 131], [150, 126],
-               [156, 132], [149, 125], [157, 133], [148, 124], [158, 134], [147, 123], [159, 135], [146, 122],
-               [160, 136], [145, 121], [161, 137], [144, 120], [143, 119], [162, 138], [142, 118], [163, 139],
-               [141, 117], [140, 116], [164, 140], [139, 115], [165, 141], [138, 114], [166, 142], [137, 113],
-               [136, 112], [167, 143], [135, 111], [168, 144], [134, 110], [169, 145], [133, 109], [132, 108],
-               [170, 146], [131, 107], [171, 147], [130, 106], [172, 148], [129, 105], [173, 149], [128, 104],
-               [127, 103], [174, 150], [126, 102], [175, 151], [125, 101], [176, 152], [124, 100], [123, 99],
-               [177, 153], [122, 98], [178, 154], [121, 97], [179, 155], [120, 96], [180, 156], [119, 95], [118, 94],
-               [181, 157], [117, 93], [182, 158], [116, 92], [183, 159], [115, 91], [114, 90], [184, 160], [113, 89],
-               [185, 161], [112, 88], [186, 162], [111, 87], [187, 163], [110, 86], [109, 85], [188, 164], [108, 84],
-               [189, 165], [107, 83], [190, 166], [106, 82], [105, 81], [191, 167], [104, 80], [192, 168], [103, 79],
-               [193, 169], [102, 78], [101, 77], [33, 41], [5, 71], [194, 170], [100, 76], [195, 171], [99, 75],
-               [82, 59], [208, 185], [196, 172], [98, 74], [197, 173], [19, 56], [97, 73], [4, 72], [32, 42], [96, 72],
-               [198, 174], [18, 57], [95, 71], [81, 58], [209, 186], [31, 43], [199, 175], [94, 70], [3, 73],
-               [200, 176], [93, 69], [80, 57], [42, 31], [17, 58], [74, 52], [2, 74], [30, 44], [92, 68], [201, 177],
-               [210, 187], [91, 67], [41, 32], [79, 56], [73, 51], [16, 59], [202, 178], [68, 47], [1, 75], [29, 45],
-               [90, 66], [78, 55], [211, 188], [214, 192], [203, 179], [40, 33], [72, 50], [63, 43], [0, 76], [15, 60],
-               [89, 65], [67, 46], [59, 40], [43, 30], [28, 46], [204, 180], [77, 54], [212, 189], [14, 61], [39, 34],
-               [88, 64], [71, 49], [66, 45], [215, 193], [62, 42], [217, 196], [27, 47], [87, 63], [205, 181],
-               [76, 53], [58, 39], [55, 37], [52, 35], [219, 199], [47, 32], [220, 201], [221, 203], [70, 48],
-               [213, 190], [61, 41], [49, 33], [44, 30], [222, 205], [223, 208], [224, 211], [13, 62], [38, 35],
-               [86, 62], [65, 44], [216, 194], [218, 197], [57, 38], [54, 36], [46, 31], [225, 214], [226, 218],
-               [227, 222], [228, 227], [229, 233], [229, 232], [26, 48], [206, 182], [75, 52], [51, 34], [221, 202],
-               [223, 207], [224, 210], [225, 213], [226, 217], [228, 226], [227, 221], [229, 231], [230, 249],
-               [230, 248], [230, 247], [230, 246], [230, 245], [230, 244], [230, 243], [230, 242], [85, 61], [69, 47],
-               [64, 43], [60, 40], [220, 200], [48, 32], [222, 204], [224, 209], [226, 216], [228, 225], [227, 220],
-               [229, 230], [230, 241], [230, 240], [230, 239], [230, 238], [230, 237], [230, 236], [12, 63], [37, 36],
-               [207, 183], [214, 191], [217, 195], [56, 37], [219, 198], [53, 35], [50, 33], [45, 30], [223, 206],
-               [225, 212], [228, 224], [229, 229], [226, 215], [227, 219], [228, 223], [229, 228], [230, 235],
-               [230, 234]]
 
-def fault_one(layer):
-    xp = []
-    yp = []
-    with open('final_profile.csv') as csvfile:
-        final_profile_reader = csv.reader(csvfile)
-        for row in final_profile_reader:
-            xp.append(float(row[0]) * sizefact)
-            yp.append(-float(row[1]) * sizefact)
-    num_of_points = len(xp)
-    error = 0.0
-    sorted_layer = sorted(layer, key=itemgetter(0))
-    for element in sorted_layer:
-        if (element[0] not in yp):
-            x = np.interp(element[0], yp, xp)
-            num_of_points += 1
-            error += abs(element[1] - x) / x
-        else:
-            for k in range(len(yp)):
-                if (element[0] == yp[k]):
-                    error += abs(element[1] - xp[k]) / xp[k]
-                    break
+@dataclass(frozen=True)
+class ContourError:
+    """Bidirectional distances in the same length units as the input.
 
-    return error / num_of_points
+    Mean, RMS and p95 weight the two directions equally. Hausdorff is the
+    largest distance at the sampled points, including clipped endpoints.
+    """
 
-def fault_two(layer):
-    error = 0.0
-    xp = []
-    yp = []
-    with open('final_profile.csv') as csvfile:
-        final_profile_reader = csv.reader(csvfile)
-        for row in final_profile_reader:
-            xp.append(float(row[0]) * sizefact)
-            yp.append(-float(row[1]) * sizefact)
-    num_of_points = len(xp)
-    sorted_layer = sorted(layer, key=itemgetter(0))
-    res_list = []
-    layer_yp = []
-    for element in sorted_layer:
-        if element[0] in yp:
-            layer_yp.append(element)
-    # print(layer_yp)
-    for k in range(len(sorted_layer)):
-        if sorted_layer[k][0] not in res_list:
-            if sorted_layer[k][0] not in yp:
-                x = np.interp(sorted_layer[k][0], yp, xp)
-                num_of_points += 1
-                w = k
-                delta = []
-                while (sorted_layer[w][0] == sorted_layer[k][0]):
-                    delta.append(abs(x - sorted_layer[w][1]))
-                    if (w != (len(sorted_layer) - 1)):
-                        w += 1
-                    else:
-                        break
-                error += min(delta / x)
-            else:
-                for k in range(len(layer_yp)):
-                    error += abs(layer_yp[k][1] - xp[k]) / xp[k]
-            res_list.append(sorted_layer[k][0])
-    # print(res_list)
-    return error / num_of_points
+    mean: float
+    rms: float
+    p95: float
+    hausdorff: float
 
-print('\nError =', fault_two(final_layer) * 100, '%')
+
+def zero_contours(field, spacing, *, origin=(0.0, 0.0)):
+    """Return zero-level polylines as (x, y) arrays with y increasing by row.
+
+    Use scalar spacing or (dy, dx). The origin is the (x, y) coordinate of
+    field[0, 0]. Separate curves retain their order and connectivity.
+    """
+    field = np.asarray(field, dtype=float)
+    if field.ndim != 2 or min(field.shape) < 2 or not np.isfinite(field).all():
+        raise ValueError("field must be a finite 2D array with at least two nodes per axis")
+    dy, dx = np.broadcast_to(np.asarray(spacing, dtype=float), (2,))
+    if not (isfinite(dx) and isfinite(dy) and dx > 0 and dy > 0):
+        raise ValueError("spacing must be positive and finite")
+    x0, y0 = origin
+    if not (isfinite(x0) and isfinite(y0)):
+        raise ValueError("origin must be finite")
+    x = x0 + dx * np.arange(field.shape[1])
+    y = y0 + dy * np.arange(field.shape[0])
+    return contour_generator(x=x, y=y, z=field).lines(0.0)
+
+
+def _segments(curves):
+    segments = []
+    for curve in curves:
+        curve = np.asarray(curve, dtype=float)
+        if curve.ndim != 2 or curve.shape[1] != 2 or not np.isfinite(curve).all():
+            raise ValueError("each contour must be a finite array of (x, y) points")
+        segments.append(np.stack((curve[:-1], curve[1:]), axis=1))
+    if not segments:
+        return np.empty((0, 2, 2))
+    return np.concatenate(segments)
+
+
+def _clip(segments, bounds):
+    starts, ends = segments.transpose(1, 0, 2)
+    vectors = ends - starts
+    low = np.zeros(len(segments))
+    high = np.ones(len(segments))
+    for axis in range(2):
+        for side, sign in enumerate((1, -1)):
+            bound = bounds[2 * axis + side]
+            if bound is None:
+                continue
+            if not isfinite(bound):
+                raise ValueError("bounds must be finite or None")
+            slope = sign * vectors[:, axis]
+            offset = sign * (bound - starts[:, axis])
+            crossing = np.divide(offset, slope, out=np.zeros_like(slope), where=slope != 0)
+            low = np.maximum(low, np.where(slope > 0, crossing, -np.inf))
+            high = np.minimum(high, np.where(slope < 0, crossing, np.inf))
+            high[(slope == 0) & (offset > 0)] = -np.inf
+    valid = low < high
+    return np.stack(
+        (
+            starts[valid] + vectors[valid] * low[valid, None],
+            starts[valid] + vectors[valid] * high[valid, None],
+        ),
+        axis=1,
+    )
+
+
+def _sample(segments, sample_step):
+    starts, ends = segments.transpose(1, 0, 2)
+    lengths = np.linalg.norm(ends - starts, axis=1)
+    counts = np.ceil(lengths / sample_step).astype(int)
+    indices = np.repeat(np.arange(len(segments)), counts)
+    offsets = np.repeat(np.cumsum(counts) - counts, counts)
+    fractions = (np.arange(len(indices)) - offsets + 0.5) / counts[indices]
+    points = starts[indices] + fractions[:, None] * (ends[indices] - starts[indices])
+    return points, lengths[indices] / counts[indices]
+
+
+def _distances(points, segments):
+    starts, ends = segments.transpose(1, 0, 2)
+    vectors = ends - starts
+    lengths_squared = np.einsum("ij,ij->i", vectors, vectors)
+    distances = np.empty(len(points))
+    batch = max(1, 65_536 // len(segments))
+    for first in range(0, len(points), batch):
+        part = slice(first, first + batch)
+        offsets = points[part, None, :] - starts
+        fractions = np.einsum("ijk,jk->ij", offsets, vectors) / lengths_squared
+        np.clip(fractions, 0.0, 1.0, out=fractions)
+        offsets -= fractions[:, :, None] * vectors
+        distances[part] = np.sqrt(np.einsum("ijk,ijk->ij", offsets, offsets).min(axis=1))
+    return distances
+
+
+def compare_contours(predicted, reference, *, sample_step, bounds=None):
+    """Compare predicted polylines to one observed polyline.
+
+    Distances are measured to line segments in both directions. Integrate
+    with midpoint samples spaced at most sample_step apart. Restrict both
+    sets of segments to (xmin, xmax, ymin, ymax) when bounds are given.
+    Use None for an unbounded side of the comparison region.
+    """
+    if not isfinite(sample_step) or sample_step <= 0:
+        raise ValueError("sample_step must be positive and finite")
+    if bounds is not None and len(bounds) != 4:
+        raise ValueError("bounds must contain xmin, xmax, ymin and ymax")
+    predicted_segments = _segments(predicted)
+    reference_segments = _segments((reference,))
+    if bounds is not None:
+        predicted_segments = _clip(predicted_segments, bounds)
+        reference_segments = _clip(reference_segments, bounds)
+    predicted_segments = predicted_segments[np.any(predicted_segments[:, 0] != predicted_segments[:, 1], axis=1)]
+    reference_segments = reference_segments[np.any(reference_segments[:, 0] != reference_segments[:, 1], axis=1)]
+    if not (len(predicted_segments) and len(reference_segments)):
+        raise ValueError("comparison needs a predicted and reference contour within the bounds")
+
+    distances = []
+    weights = []
+    hausdorff = 0.0
+    for source, target in ((predicted_segments, reference_segments), (reference_segments, predicted_segments)):
+        points, segment_weights = _sample(source, sample_step)
+        endpoints = source.reshape(-1, 2)
+        directed = _distances(np.concatenate((points, endpoints)), target)
+        distances.append(directed[:len(points)])
+        weights.append(0.5 * segment_weights / segment_weights.sum())
+        hausdorff = max(hausdorff, float(directed.max()))
+
+    distances = np.concatenate(distances)
+    weights = np.concatenate(weights)
+    order = np.argsort(distances)
+    p95_index = np.searchsorted(np.cumsum(weights[order]), 0.95)
+    return ContourError(
+        mean=float(np.dot(distances, weights)),
+        rms=float(np.sqrt(np.dot(distances**2, weights))),
+        p95=float(distances[order[p95_index]]),
+        hausdorff=hausdorff,
+    )
+
+
+def compare_profile(field, reference, spacing, *, origin=(0.0, 0.0), sample_step=None, bounds=None):
+    """Compare the zero level of a grid field to an observed (x, y) polyline."""
+    contours = zero_contours(field, spacing, origin=origin)
+    if sample_step is None:
+        sample_step = float(np.min(spacing)) / 2.0
+    return compare_contours(contours, reference, sample_step=sample_step, bounds=bounds)

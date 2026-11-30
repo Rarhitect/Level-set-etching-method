@@ -1,196 +1,144 @@
+"""Explicit 2D level-set evolution on a rectangular Cartesian grid."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from math import isfinite
+
 import numpy as np
-
-sizefact = 2
-
-ERR = 1e-15
-delta_N = 1e-6
-
-size = sizefact * 50
-
-def numerics_set_sizefact(sfact,s):
-    global sizefact,size
-    sizefact=sfact
-    size=s
-
-def sdf(i, j, edge): # signed-distance function in nm scale
-    global sizefact
-#    val = 50.0 * sizefact
-    normals = []
-    kmin=0
-    minvec = [0.0, 0.0]
-    mindist = 50.0 # * sizefact
-    for k in range(len(edge)):
-        vec = [edge[k][0] - i, edge[k][1] - j]
-        dist = norm(vec) / sizefact
-        if(dist < mindist):
-            mindist = dist
-            kmin = k
-            minvec = vec
-        else:
-            continue
-        if(norm(vec) < 1e-5):
-            return 0.0
+from scipy.ndimage import maximum_filter
 
 
-    previ = max(0, kmin-10)
-    nexti = min(kmin+10, len(edge)-1)
-    knormal = [-(edge[nexti][1]-edge[previ][1]), (edge[nexti][0]-edge[previ][0])]
-
-    sign = np.sign(minvec[0]*knormal[0] + minvec[1]*knormal[1]) #/(norm(vec)*norm(knormal))
-    #print("minvec: (%g, %g); normal: (%g, %g); mindist: %g; sign: %g"%(minvec[0],minvec[1],knormal[0],knormal[1],mindist,sign))
-
-    return mindist * sign
+@dataclass(frozen=True)
+class Evolution:
+    field: np.ndarray
+    elapsed_time: float
+    steps: int
 
 
-def minsmooth(i, j, edge):
-    valij = min(distance(i, j, edge))
-    # valu = min(distance(i - 1, j, edge))
-    # vald = min(distance(i + 1, j, edge))
-    # vall = min(distance(i, j - 1, edge))
-    # valr = min(distance(i, j + 1, edge))
-
-    return valij # + (1.0 / 8.0) * (valu + vald + vall + valr)
-
-def dleft(profile, i, j, h):
-    jnb = max(0, j - 1)
-    return (profile[i][jnb+1] - profile[i][jnb]) / h
+def _grid_spacing(spacing):
+    dy, dx = np.broadcast_to(np.asarray(spacing, dtype=float), (2,))
+    if not (isfinite(dx) and isfinite(dy) and dx > 0 and dy > 0):
+        raise ValueError("spacing must be positive and finite")
+    return float(dy), float(dx)
 
 
-def dright(profile, i, j, h):
-    jnb = min(size - 1, j + 1)
-    return (profile[i][jnb] - profile[i][jnb-1]) / h
+def _differences(field, dy, dx, backward_x, forward_x, backward_y, forward_y):
+    # Linear continuation at the box edges preserves affine level sets.
+    np.subtract(field[:, 1:], field[:, :-1], out=backward_x[:, 1:])
+    backward_x[:, 1:] /= dx
+    backward_x[:, 0] = backward_x[:, 1]
+    forward_x[:, :-1] = backward_x[:, 1:]
+    forward_x[:, -1] = backward_x[:, -1]
+
+    np.subtract(field[1:, :], field[:-1, :], out=backward_y[1:, :])
+    backward_y[1:, :] /= dy
+    backward_y[0, :] = backward_y[1, :]
+    forward_y[:-1, :] = backward_y[1:, :]
+    forward_y[-1, :] = backward_y[-1, :]
 
 
-def dtop(profile, i, j, h):
-    inb = max(0, i - 1)
-    return (profile[inb+1][j] - profile[inb][j]) / h
+def evolve(
+    profile: np.ndarray,
+    duration: float,
+    spacing: float | tuple[float, float],
+    speed: Callable,
+    dissipation: tuple[float, float] | Callable,
+    *,
+    flux: float | np.ndarray = 1.0,
+    gamma: float = 1.0,
+    cfl: float = 0.5,
+    on_step: Callable[[float, np.ndarray], None] | None = None,
+) -> Evolution:
+    """Evolve a field with negative solid and positive exterior.
 
+    Spacing is scalar or (dy, dx). The speed function takes unit normal
+    components (nx, ny), with x along columns and y along rows, and returns
+    signed length per unit time. Dissipation is either global componentwise
+    bounds (alpha_x, alpha_y), or a function of (nx, ny) giving local absolute
+    Hamiltonian derivatives. Local estimates are maximized over a 3x3 stencil.
+    A time-independent flux scales both the speed and the derivatives.
+    The optional callback receives the time and a read-only view of the grid.
+    Copy the view to retain a snapshot.
+    """
+    field = np.array(profile, dtype=float, order="C", copy=True)
+    if field.ndim != 2 or min(field.shape) < 2 or not np.isfinite(field).all():
+        raise ValueError("profile must be a finite 2D array with at least two nodes per axis")
+    if not isfinite(duration) or duration < 0:
+        raise ValueError("duration must be finite and nonnegative")
+    dy, dx = _grid_spacing(spacing)
+    if not isfinite(gamma) or gamma < 1 or not 0 < cfl <= 1:
+        raise ValueError("gamma must be at least one and CFL must be in (0, 1]")
+    flux = np.asarray(flux, dtype=float)
+    if flux.ndim:
+        flux = np.broadcast_to(flux, field.shape)
+    if not np.isfinite(flux).all() or np.any(flux < 0):
+        raise ValueError("flux must be finite and nonnegative")
 
-def dbottom(profile, i, j, h):
-    inb = min(size - 1, i + 1)
-    return (profile[inb][j] - profile[inb-1][j]) / h
+    local = callable(dissipation)
+    if not local:
+        alpha_x, alpha_y = dissipation
+        if not all(isfinite(alpha) and alpha >= 0 for alpha in (alpha_x, alpha_y)):
+            raise ValueError("global dissipation bounds must be finite and nonnegative")
+        alpha_x = gamma * flux * alpha_x
+        alpha_y = gamma * flux * alpha_y
+        cfl_rate = np.max(alpha_x / dx + alpha_y / dy)
 
+    if on_step is not None:
+        view = field.view()
+        view.flags.writeable = False
+        on_step(0.0, view)
+    if duration == 0:
+        return Evolution(field, 0.0, 0)
 
-def fullidiff(profile, i, j, h):
-    return (dtop(profile, i, j, h) + dbottom(profile, i, j, h)) / 2.0
+    backward_x, forward_x, backward_y, forward_y, nx, ny, magnitude, rhs = (
+        np.empty_like(field) for _ in range(8)
+    )
+    elapsed = 0.0
+    steps = 0
+    while elapsed < duration:
+        _differences(field, dy, dx, backward_x, forward_x, backward_y, forward_y)
+        np.add(backward_x, forward_x, out=nx)
+        np.add(backward_y, forward_y, out=ny)
+        nx *= 0.5
+        ny *= 0.5
+        np.hypot(nx, ny, out=magnitude)
+        nonzero = magnitude > 0
+        np.divide(nx, magnitude, where=nonzero, out=nx)
+        np.divide(ny, magnitude, where=nonzero, out=ny)
 
+        np.multiply(speed(nx, ny), magnitude, out=rhs)
+        rhs *= flux
+        if local:
+            slope_x, slope_y = dissipation(nx, ny)
+            alpha_x = gamma * maximum_filter(flux * slope_x, size=3, mode="nearest")
+            alpha_y = gamma * maximum_filter(flux * slope_y, size=3, mode="nearest")
+            cfl_rate = np.max(alpha_x / dx + alpha_y / dy)
 
-def fulljdiff(profile, i, j, h):
-    return (dleft(profile, i, j, h) + dright(profile, i, j, h)) / 2.0
+        # Reuse one-sided slope buffers once the central gradient is available.
+        forward_x -= backward_x
+        forward_y -= backward_y
+        forward_x *= alpha_x
+        forward_y *= alpha_y
+        forward_x += forward_y
+        forward_x *= 0.5
+        rhs -= forward_x
 
+        remaining = duration - elapsed
+        max_update = np.max(np.abs(rhs))
+        if not isfinite(cfl_rate) or not isfinite(max_update):
+            raise FloatingPointError("non-finite Hamiltonian or dissipation")
+        if max_update == 0:
+            if on_step is not None:
+                on_step(duration, view)
+            break
+        dt = min(remaining, cfl / cfl_rate) if cfl_rate > 0 else remaining
+        if elapsed + dt <= elapsed:
+            raise FloatingPointError("the CFL time step cannot advance simulation time")
+        rhs *= dt
+        field -= rhs
+        steps += 1
+        elapsed = duration if dt == remaining else elapsed + dt
+        if on_step is not None:
+            on_step(elapsed, view)
 
-def gradient(profile): # derivative in units nm over nm
-    h = 1.0/sizefact
-    g = [[[0, 0]] * size for i in range(size)]
-    for i in range(0, size):
-        for j in range(0, size):
-            up = max(0, i - 1)
-            down = min(size - 1, i + 1)
-            left = min(0, j - 1)
-            right = min(size - 1, j + 1)
-
-            dery =  fullidiff(profile, i, j, h) # 1.0 / 2.0 *
-            derx =  fulljdiff(profile, i, j, h) # 1.0 / 2.0 *
-
-            g[i][j] = [
-                derx,
-                dery
-            ]
-
-            g[i][j] = g[i][j] / (norm(g[i][j]) + ERR)
-
-    # fixed gradient at the border, rather than zero gradient
-    # for i in range(0, size):
-    #     # g[i][0][0] = g[i][1][0]
-    #     g[i][0][0] = 0
-    #     # g[i][size - 1][0] = g[i][size - 2][0]
-    #     g[i][size - 1][0] = 0
-    #     # g[0][i][1] = g[1][i][1]
-    #     g[0][i][1] = 0
-    #     # g[size - 1][i][1] = g[size - 2][i][1]
-    #     g[size - 1][i][1] = 0
-
-    return g
-
-
-def norm(vector):
-    return np.sqrt(vector[0] * vector[0] + vector[1] * vector[1])
-
-Vx = 24.0  # nm/min
-Vy = 30.0  # nm/min
-Vxy = 0.5  # nm/min
-
-def etch_rate(x, y):
-    #    rate_vector = 30.0 * np.array( [x, y] / np.sqrt(x * x + y * y) )
-    #    return rate_vector
-    if (x == 0 and y == 0):
-        return [0, 0]
-    rate_vector = [x, y] / np.sqrt(x * x + y * y) / 60.0
-    if (x == 0):
-        return rate_vector * Vy  # nm/s
-    elif (y == 0):
-        return rate_vector * Vx  # nm/s
-    elif (abs(x / y) > 1):
-        return rate_vector * ((abs(x) - abs(y)) / abs(x) * Vy + abs(y) / abs(x) * Vxy)
-    else:
-        return rate_vector * ((abs(y) - abs(x)) / abs(y) * Vx + abs(x) / abs(y) * Vxy)
-
-
-def dV_dnx(x, y):  # производная по направлению n_{x}
-    return (etch_rate(x + delta_N, y) - etch_rate(x - delta_N, y)) / (2 * delta_N)
-
-
-def dV_dny(x, y):  # производная по направлению n_{y}
-    return (etch_rate(x, y + delta_N) - etch_rate(x, y - delta_N)) / (2 * delta_N)
-
-
-def normal_phi(gradient, i, j):  # нормаль к поверхности в точке [i][j]
-    if (norm(gradient[i][j]) == 0):
-        return [0, 0]
-    else:
-        return [gradient[i][j][0] / norm(gradient[i][j]), -gradient[i][j][1] / norm(gradient[i][j])]
-
-
-def alpha(gradient, etch_rate, i, j):
-
-    alpha_array = [0, 0]
-
-    normal = gradient[i][j]
-    grad = gradient[i][j]
-    dVdnx = dV_dnx(normal[0], normal[1])
-    dVdny = dV_dny(normal[0], normal[1])
-
-    grad_denom = (grad[0] ** 2 + grad[1] ** 2 + ERR)
-
-    alpha_array[0] = norm(dVdnx
-                * ((grad[1]) ** 2) / grad_denom 
-                - dVdny
-                * ((grad[1] * grad[0]) / grad_denom)
-                + etch_rate * normal[0])
-
-    alpha_array[1] = norm(dVdny
-                * ((grad[0]) ** 2) / grad_denom 
-                - dVdnx
-                * ((grad[0] * grad[1]) / grad_denom)
-                + etch_rate * normal[1])
-
-    return alpha_array
-
-def alpha_elementary(gradient, etch_rate, i, j):
-
-    alpha_array = [0, 0]
-
-    normal = gradient[i][j]
-
-    alpha_array[0] = norm(etch_rate * normal[0])
-
-    alpha_array[1] = norm(etch_rate * normal[1])
-
-    return alpha_array
-
-def distance(i, j, edge):
-    array_of_distances = [0 for ii in range(len(edge))]
-    for k in range(len(edge)):
-        array_of_distances[k] = np.sqrt(
-            (i - edge[k][0]) * (i - edge[k][0]) + (j - edge[k][1]) * (j - edge[k][1])) / sizefact
-    return array_of_distances
+    return Evolution(field, duration, steps)

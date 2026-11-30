@@ -1,9 +1,16 @@
-.DS_Store
+# Local editor and operating system files
 .idea/
+.DS_Store
+
+# Python environments and caches
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Build and simulation output
 build/
+dist/
+*.egg-info/
 output/
